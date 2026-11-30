@@ -31,7 +31,7 @@ Complete test matrix:
 | VRAM | Per-process dedicated VRAM | **UNKNOWN** | not measurable with available tooling |
 | Packaging | Standalone packaged build | Not performed | editor-only verification |
 
-## 2. Implementation
+## 2. Test Setup and Method
 
 ### Test environment
 
@@ -58,7 +58,14 @@ C5 parity compares the project's C++ generator (SplitMix64 + Catmull-Rom) agains
 
 Each published screenshot was captured from a real UE 5.8 editor session, visually inspected during this release pass, and hashed over the file bytes; the recorded value is the first eight hex digits of the SHA-256 digest. File name, resolution, and hash prefix are listed in §4.6. Known visual caveats: red PCG volume bounds in viewport shots, Chinese editor UI, and an unsaved indicator in some captures.
 
-## 3. Key Features
+### Reporting policy
+
+- A feature is marked PASS only when a real run produced a log or screenshot.
+- Structural Blueprint validation from a null-RHI run is not treated as gameplay proof; VOX-009 replaced it with a real-RHI regression.
+- Unknown items are listed as UNKNOWN, not inferred from adjacent passes.
+- Third-party shader behaviour is separated from project-owned parameter plumbing.
+
+## 3. Coverage Summary
 
 What each test class establishes:
 
@@ -193,7 +200,7 @@ Known visual caveats: red PCG volume bounds in viewport shots, Chinese editor UI
 
 ## 5. Limitations
 
-### Open items
+### Open items and known gaps
 
 | Item | Status | Why it matters |
 |---|---|---|
@@ -204,21 +211,8 @@ Known visual caveats: red PCG volume bounds in viewport shots, Chinese editor UI
 | `SM_Block_Cube_12T` provenance | Pending | Excluded for lack of source/license record |
 | Packaged build | Not performed | Verification is editor/PIE based |
 | C5 reference external origin | Undocumented | Local reference data is not published |
-
-### Known gaps
-
-- **Cleanup (A4):** VOX-010 A4 was not rerun, so cleanup/unload behaviour after that point is UNKNOWN.
-- **Per-process VRAM:** dedicated VRAM could not be isolated with the available tooling; only aggregate figures are reported.
-- **Packaged build:** no standalone packaged build was tested; all verification is editor/PIE based.
-- **CI:** the recorded verification is manual editor/PIE runs; no CI-produced evidence is included in this record.
-- **Water shader:** the third-party shader is excluded from the public repository and is not validated as project code.
-
-### Reporting policy
-
-- A feature is marked PASS only when a real run produced a log or screenshot.
-- Structural Blueprint validation from a null-RHI run is not treated as gameplay proof; VOX-009 replaced it with a real-RHI regression.
-- Unknown items are listed as UNKNOWN, not inferred from adjacent passes.
-- Third-party shader behaviour is separated from project-owned parameter plumbing.
+| CI | Not present | Verification is manual editor/PIE runs; no CI-produced evidence is included |
+| Water shader | External / not project-validated | Third-party shader excluded from the public repository |
 
 ## 6. References
 

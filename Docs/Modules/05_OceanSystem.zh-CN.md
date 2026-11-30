@@ -118,7 +118,7 @@ legacyHidden = 1
 
 ## 4. 测试与验证
 
-VOX-008 通过 A/B 捕获检验了九个材质参数。九个参数均产生了可测量的变化。响应最强的是 `WaterColor`（平均像素差异 **12.87**，**59.9%** 像素变化）和 `Roughness`（平均 **36.17**，**82.6%** 变化）。完整的 9 行表格见[验证总览 §5](../Testing/ValidationOverview.zh-CN.md#5-海洋参数vox-008)。
+VOX-008 通过 A/B 捕获检验了九个材质参数。九个参数均产生了可测量的变化。响应最强的是 `WaterColor`（平均像素差异 **12.87**，**59.9%** 像素变化）和 `Roughness`（平均 **36.17**，**82.6%** 变化）。完整的 9 行表格见[验证总览 §4.4](../Testing/ValidationOverview.zh-CN.md#44-海洋参数vox-008)。
 
 这验证的是参数管路，而非着色器的作者身份。该着色器仍是第三方依赖。
 
@@ -151,4 +151,4 @@ VOX-008 通过 A/B 捕获检验了九个材质参数。九个参数均产生了�
 相关文档：
 
 - [海洋材质配置指南](../Guides/OceanMaterialSetup.zh-CN.md) · [English](../Guides/OceanMaterialSetup.md)
-- [验证总览 §5](../Testing/ValidationOverview.zh-CN.md#5-海洋参数vox-008)
+- [验证总览 §4.4](../Testing/ValidationOverview.zh-CN.md#44-海洋参数vox-008)

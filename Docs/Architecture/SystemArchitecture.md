@@ -126,6 +126,17 @@ The query exposes 13 attributes, including height, slope, normal, terrain type, 
 
 The water material is external. The C++ actor owns placement and queries, not shading.
 
+### Design decisions
+
+| Decision | Why | Cost |
+|---|---|---|
+| PCG node instead of a standalone actor | Native graph regeneration and dirty tracking | Tied to PCG execution lifetime |
+| Immutable snapshot | Safe sharing, no per-query recompute | Full heightfield memory resident |
+| Hidden-face extraction | Large triangle reduction vs. full cubes | More complex mesher and seam handling |
+| 32-block chunks | Balance draw calls and rebuild granularity | 161 components for the default island |
+| Main-thread queries | Simplicity and determinism | Not suitable for heavy worker-thread sampling |
+| Analytic water queries | No physics volume or overlap cost | Water shader and logic can diverge if `RenderOffsetCm` is misused |
+
 ## 3. Key Features
 
 ### Coordinates and units
@@ -152,27 +163,9 @@ These conventions are repeated in the API docs because mixing centimetres, metre
 - The query node owns no terrain data; it samples the provider.
 - Editor console commands are `WITH_EDITOR` only; runtime does not depend on them.
 
-### Public repository boundary
-
-This repository contains the self-developed code and content. The following are deliberately outside the boundary:
-
-- Mineprep water assets and `MI_HaiDao_Water`,
-- the imported `SM_Block_Cube_12T` model,
-- engine binaries/content,
-- internal test evidence and local paths.
-
 ## 4. Validation
 
 The contracts described above — registry states, version semantics, failure model, query path, and ocean path — were verified by VOX-009. See [Validation Overview](../Testing/ValidationOverview.md).
-
-| Decision | Why | Cost |
-|---|---|---|
-| PCG node instead of a standalone actor | Native graph regeneration and dirty tracking | Tied to PCG execution lifetime |
-| Immutable snapshot | Safe sharing, no per-query recompute | Full heightfield memory resident |
-| Hidden-face extraction | Large triangle reduction vs. full cubes | More complex mesher and seam handling |
-| 32-block chunks | Balance draw calls and rebuild granularity | 161 components for the default island |
-| Main-thread queries | Simplicity and determinism | Not suitable for heavy worker-thread sampling |
-| Analytic water queries | No physics volume or overlap cost | Water shader and logic can diverge if `RenderOffsetCm` is misused |
 
 ## 5. Limitations
 
@@ -183,6 +176,15 @@ The contracts described above — registry states, version semantics, failure mo
 - There are no silent clamps: consumers must check `TerrainValid` / `WaterValid` rather than treating 0/NaN as real data.
 - Hidden-face extraction moves seam handling complexity into the mesher.
 - The public scene is not a complete visual reproduction: the level references the excluded water material, and the imported model is not included. Terrain generation, chunk meshing, the registry, and PCG queries remain reviewable and buildable.
+
+### Public repository boundary
+
+This repository contains the self-developed code and content. The following are deliberately outside the boundary:
+
+- Mineprep water assets and `MI_HaiDao_Water`,
+- the imported `SM_Block_Cube_12T` model,
+- engine binaries/content,
+- internal test evidence and local paths.
 
 ## 6. References
 

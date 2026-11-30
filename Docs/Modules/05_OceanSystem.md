@@ -118,7 +118,7 @@ Failure semantics: false or `NaN`, never a fabricated success. Out-of-bounds XY,
 
 ## 4. Validation
 
-VOX-008 exercised the nine material parameters with A/B captures. All nine were measurably effective. The strongest responses were `WaterColor` (mean pixel difference **12.87**, **59.9%** of pixels changed) and `Roughness` (mean **36.17**, **82.6%** changed). See the complete 9-row table in [Validation Overview §5](../Testing/ValidationOverview.md#5-ocean-parameters-vox-008).
+VOX-008 exercised the nine material parameters with A/B captures. All nine were measurably effective. The strongest responses were `WaterColor` (mean pixel difference **12.87**, **59.9%** of pixels changed) and `Roughness` (mean **36.17**, **82.6%** changed). See the complete 9-row table in [Validation Overview §4.4](../Testing/ValidationOverview.md#44-ocean-parameters-vox-008).
 
 This verifies the parameter plumbing, not the shader's authorship. The shader remains a third-party dependency.
 
@@ -151,4 +151,4 @@ Performance snapshot from the same run: 1 actor / 1 mesh / 1 material instance, 
 Related docs:
 
 - [Ocean Material Setup Guide](../Guides/OceanMaterialSetup.md) · [简体中文](../Guides/OceanMaterialSetup.zh-CN.md)
-- [Validation Overview §5](../Testing/ValidationOverview.md#5-ocean-parameters-vox-008)
+- [Validation Overview §4.4](../Testing/ValidationOverview.md#44-ocean-parameters-vox-008)
