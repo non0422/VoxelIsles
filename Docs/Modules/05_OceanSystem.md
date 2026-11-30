@@ -1,3 +1,7 @@
+[English](05_OceanSystem.md) | [简体中文](05_OceanSystem.zh-CN.md)
+
+[← Docs Home](../README.md) · [01](01_TerrainGeneration.md) · [02](02_ChunkMesh.md) · [03](03_TerrainDataAPI.md) · [04](04_PCGIntegration.md) · [05](05_OceanSystem.md)
+
 # 05 · Ocean System
 
 The ocean system is a custom C++ actor that positions a large water plane at the terrain's water level and exposes water queries to Blueprint and PCG. It is deliberately separate from the terrain generator: the ocean reads the published terrain snapshot and never generates terrain.
@@ -8,7 +12,7 @@ The ocean system is a custom C++ actor that positions a large water plane at the
 
 > **Dependency notice:** the water **material/shader** shown in this screenshot is a locally evaluated third-party Unreal-Mineprep asset. It is **not** included in this repository and is not claimed as self-developed work. Only the C++ actor, parameter plumbing, water math, and query API are part of VoxelIsles.
 
-> **中文说明：** 截图中的水面 Shader 来自本地评估的第三方 Unreal-Mineprep 资源，**不包含**在本仓库中，也不属于 VoxelIsles 自主研发内容。若需在本地恢复水面显示，请阅读 **[海洋材质配置指南（简体中文）](../Guides/OceanMaterialSetup_zh-CN.md)**：其中说明 Mineprep v0.7-pre1 的下载/安装、如何创建自己的材质实例并指定给 `WaterMaterial`，以及不安装 Mineprep 时的替代方案。该指南不授予任何再分发权。
+> **Setup note:** To restore the surface locally, follow the **[Ocean Material Setup Guide](../Guides/OceanMaterialSetup.md)** ([简体中文版](../Guides/OceanMaterialSetup.zh-CN.md)). It covers downloading and installing Mineprep v0.7-pre1, creating your own material instance for `WaterMaterial`, and the fallback when Mineprep is not installed. The guide grants no redistribution rights.
 
 ## 1. Actor Roles
 

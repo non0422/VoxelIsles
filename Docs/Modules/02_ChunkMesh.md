@@ -1,3 +1,7 @@
+[English](02_ChunkMesh.md) | [简体中文](02_ChunkMesh.zh-CN.md)
+
+[← Docs Home](../README.md) · [01](01_TerrainGeneration.md) · [02](02_ChunkMesh.md) · [03](03_TerrainDataAPI.md) · [04](04_PCGIntegration.md) · [05](05_OceanSystem.md)
+
 # 02 · Chunk Mesh
 
 The chunk mesh system turns the integer heightfield into renderable voxel geometry. It uses **hidden-face extraction**: a face is emitted only when the neighbouring voxel is empty. The result is split into 32 × 32-block chunks, each backed by a `ProceduralMeshComponent` with separate material sections for grass/dirt and sand.

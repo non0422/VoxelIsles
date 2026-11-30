@@ -1,3 +1,7 @@
+[English](OceanMaterialSetup.md) | [简体中文](OceanMaterialSetup.zh-CN.md)
+
+[← 文档首页](../README.zh-CN.md) · [海洋系统](../Modules/05_OceanSystem.zh-CN.md) · [第三方声明](../../THIRD_PARTY_NOTICES.zh-CN.md)
+
 # VoxelIsles 海洋材质配置指南（简体中文）
 
 本指南说明如何在本地安装 **Unreal-Mineprep v0.7-pre1**、创建自己的水材质实例，并将其指定给 VoxelIsles 的 `AIslandOceanActor`。
@@ -126,7 +130,7 @@ python Mineprep_installer.py existing "D:\Path\To\YourProject"
 3. 检查 `Config/DefaultEngine.ini` 是否被安装器修改；如工程使用版本控制，先审查 diff 再提交。
 4. 确认 `Content/Mineprep/材质/水/M_Water` 存在（Content Browser 路径为 `/Game/Mineprep/材质/水/M_Water`）。
 
-> **未验证说明：** 本文档编写时**没有**在 VoxelIsles 仓库中实际执行安装器（本任务只允许修改文档）。以上命令与流程已对照固定 Commit 的 `Mineprep_installer.py` 及其 `-h` 输出核对；实际安装结果、UE 版本导入行为和编辑器提示请以本机环境为准。
+> **未验证说明：** 本文档编写时**没有**在 VoxelIsles 仓库中实际执行安装器。以上命令与流程已对照固定 Commit 的 `Mineprep_installer.py` 及其 `-h` 输出核对；实际安装结果、UE 版本导入行为和编辑器提示请以本机环境为准。
 
 ---
 
@@ -213,7 +217,7 @@ Mineprep 只提供**水面视觉材质**。以下功能不依赖 Mineprep Shader
 ## 相关链接
 
 - [VoxelIsles 仓库](https://github.com/non0422/VoxelIsles)
-- [VoxelIsles 海洋系统模块文档](../Modules/05_OceanSystem.md)
-- [VoxelIsles 第三方声明](../../THIRD_PARTY_NOTICES.md)
+- [VoxelIsles 海洋系统模块文档](../Modules/05_OceanSystem.zh-CN.md)
+- [VoxelIsles 第三方声明](../../THIRD_PARTY_NOTICES.zh-CN.md)
 - [Mineprep v0.7-pre1 发布页](https://github.com/piggestpig/Unreal-Mineprep/releases/tag/v0.7-pre1)
 - [Mineprep 固定 Commit 的简体中文 README](https://github.com/piggestpig/Unreal-Mineprep/blob/58b68f2439e39179808930b703d40b58fa050478/README.md)

@@ -1,3 +1,7 @@
+[English](01_TerrainGeneration.md) | [简体中文](01_TerrainGeneration.zh-CN.md)
+
+[← Docs Home](../README.md) · [01](01_TerrainGeneration.md) · [02](02_ChunkMesh.md) · [03](03_TerrainDataAPI.md) · [04](04_PCGIntegration.md) · [05](05_OceanSystem.md)
+
 # 01 · Terrain Generation
 
 The terrain generator produces a deterministic 512 × 512 m voxel island from a single seed. It is implemented as a custom PCG node (`C5IslandGenerator`) backed by `FIslandHeightfield` and `FC5GenerationParams`; it does not depend on the engine's landscape system.

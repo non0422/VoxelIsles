@@ -1,3 +1,7 @@
+[English](THIRD_PARTY_NOTICES.md) | [简体中文](THIRD_PARTY_NOTICES.zh-CN.md)
+
+[← Project Home](README.md) · [Docs](Docs/README.md)
+
 # Third-Party Notices
 
 - **Last updated:** 2026-11-30
@@ -102,7 +106,7 @@ The ocean screenshots in `Docs/Showcase/Screenshots/Ocean/` were captured in a l
 - **来源：** `piggestpig/Unreal-Mineprep`，版本 `v0.7-pre1`，固定 Commit `58b68f2439e39179808930b703d40b58fa050478`，官方标注支持 UE 5.8（Windows）。
 - **授权状态：** 完整版**没有统一的独立 LICENSE**；Lite 版本使用 GPLv3，但 **Lite 的 GPLv3 不代表完整版也采用 GPLv3**。使用需遵守上游及随包第三方资源条款。
 - **本仓库：** 23 个 Mineprep 资产、`MI_HaiDao_Water` 及其派生实例均**未包含**，也不得重新上传。水材质不属于 VoxelIsles 自主研发成果。
-- **本地配置：** 下载、安装、创建材质实例并指定给海洋 Actor 的步骤见 **[海洋材质配置指南（简体中文）](Docs/Guides/OceanMaterialSetup_zh-CN.md)**。该指南仅说明本地使用，不构成再分发授权。
+- **本地配置：** 下载、安装、创建材质实例并指定给海洋 Actor 的步骤见 **[海洋材质配置指南（简体中文）](Docs/Guides/OceanMaterialSetup.zh-CN.md)**。该指南仅说明本地使用，不构成再分发授权。
 
 ---
 

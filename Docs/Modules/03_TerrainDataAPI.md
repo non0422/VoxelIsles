@@ -1,3 +1,7 @@
+[English](03_TerrainDataAPI.md) | [简体中文](03_TerrainDataAPI.zh-CN.md)
+
+[← Docs Home](../README.md) · [01](01_TerrainGeneration.md) · [02](02_ChunkMesh.md) · [03](03_TerrainDataAPI.md) · [04](04_PCGIntegration.md) · [05](05_OceanSystem.md)
+
 # 03 · Terrain Data API
 
 The terrain data layer is the contract between generation and everything that consumes the terrain. It owns the immutable heightfield snapshot, the version counter, the dirty state, and the query functions used by C++, Blueprint, PCG, and the ocean actor.

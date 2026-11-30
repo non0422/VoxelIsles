@@ -1,3 +1,7 @@
+[English](README.md) | [简体中文](README.zh-CN.md)
+
+[← Docs Home](../README.md) · [Screenshots](Screenshots/)
+
 # Showcase
 
 This folder contains the six screenshots used by the public README and module documents. All images were captured from a real Unreal Engine 5.8 editor session; none were generated or synthesised.

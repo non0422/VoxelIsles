@@ -1,3 +1,7 @@
+[English](README.md) | [简体中文](README.zh-CN.md)
+
+[← Project Home](README.md) · [Docs](Docs/README.md) · [Third-Party Notices](THIRD_PARTY_NOTICES.md)
+
 <div align="center">
 
 # VoxelIsles
@@ -178,7 +182,7 @@ See [ValidationOverview.md](Docs/Testing/ValidationOverview.md) for the full mat
 3. Terrain queries are valid only after a snapshot is published (version ≥ 1).
 4. Run `VoxelIsles.VOX006.QueryGraph` to execute the three-point validation; filter the Output Log by `LogVOX006Graph`.
 
-> **Missing water material:** the public repository excludes `Content/Mineprep/` and `MI_HaiDao_Water`. The ocean actor hides itself while its `WaterMaterial` is unset (`IsOceanValid` requires a material instance). Assign a project-owned water material in the actor's Details panel to restore the surface. Terrain generation, chunk meshes, the registry, and the PCG query node remain usable without it. For a step-by-step local setup, see the [Ocean Material Setup Guide (简体中文)](Docs/Guides/OceanMaterialSetup_zh-CN.md).
+> **Missing water material:** the public repository excludes `Content/Mineprep/` and `MI_HaiDao_Water`. The ocean actor hides itself while its `WaterMaterial` is unset (`IsOceanValid` requires a material instance). Assign a project-owned water material in the actor's Details panel to restore the surface. Terrain generation, chunk meshes, the registry, and the PCG query node remain usable without it. For a step-by-step local setup, see the [Ocean Material Setup Guide](Docs/Guides/OceanMaterialSetup.md) ([简体中文版](Docs/Guides/OceanMaterialSetup.zh-CN.md)).
 
 ## Known Limitations
 
@@ -212,7 +216,11 @@ See [ValidationOverview.md](Docs/Testing/ValidationOverview.md) for the full mat
 
 ### 简体中文文档
 
-- [海洋材质配置指南（简体中文）](Docs/Guides/OceanMaterialSetup_zh-CN.md) — 获取 Unreal-Mineprep v0.7-pre1、安装到现有工程、创建材质实例并指定给海洋 Actor；同时说明不安装 Mineprep 的替代方案与授权限制。
+- [项目主页（简体中文）](README.zh-CN.md) — 完整中文项目介绍。
+- [文档导航（简体中文）](Docs/README.zh-CN.md) — 中文阅读顺序与模块地图。
+- [01 · 地形生成](Docs/Modules/01_TerrainGeneration.zh-CN.md) · [02 · 区块网格](Docs/Modules/02_ChunkMesh.zh-CN.md) · [03 · 地形数据 API](Docs/Modules/03_TerrainDataAPI.zh-CN.md) · [04 · PCG 集成](Docs/Modules/04_PCGIntegration.zh-CN.md) · [05 · 海洋系统](Docs/Modules/05_OceanSystem.zh-CN.md)
+- [系统架构](Docs/Architecture/SystemArchitecture.zh-CN.md) · [验证总览](Docs/Testing/ValidationOverview.zh-CN.md) · [展示说明](Docs/Showcase/README.zh-CN.md) · [第三方声明](THIRD_PARTY_NOTICES.zh-CN.md)
+- [海洋材质配置指南（简体中文）](Docs/Guides/OceanMaterialSetup.zh-CN.md) — 获取 Unreal-Mineprep v0.7-pre1、安装到现有工程、创建材质实例并指定给海洋 Actor；同时说明不安装 Mineprep 的替代方案与授权限制。
 
 ---
 

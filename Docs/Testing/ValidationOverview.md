@@ -1,3 +1,7 @@
+[English](ValidationOverview.md) | [简体中文](ValidationOverview.zh-CN.md)
+
+[← Docs Home](../README.md) · [Architecture](../Architecture/SystemArchitecture.md) · [Validation](ValidationOverview.md)
+
 # Validation Overview
 
 This page summarises what was verified, how it was verified, and what remains open. It is a condensed public record; the internal working project contains the full logs, CSV files, and capture sets.

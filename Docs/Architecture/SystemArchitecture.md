@@ -1,3 +1,7 @@
+[English](SystemArchitecture.md) | [简体中文](SystemArchitecture.zh-CN.md)
+
+[← Docs Home](../README.md) · [Architecture](SystemArchitecture.md) · [Validation](../Testing/ValidationOverview.md)
+
 # System Architecture
 
 VoxelIsles is organised around one rule: **terrain is generated once and published as an immutable snapshot; everything else reads it.** This keeps generation, meshing, queries, and rendering from duplicating the C5 algorithm or drifting out of sync.

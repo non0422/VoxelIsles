@@ -1,3 +1,7 @@
+[English](04_PCGIntegration.md) | [简体中文](04_PCGIntegration.zh-CN.md)
+
+[← Docs Home](../README.md) · [01](01_TerrainGeneration.md) · [02](02_ChunkMesh.md) · [03](03_TerrainDataAPI.md) · [04](04_PCGIntegration.md) · [05](05_OceanSystem.md)
+
 # 04 · PCG Integration
 
 VOX-006 connects the terrain data registry to the PCG framework through a custom **Terrain Query** node. The node reads the latest published terrain snapshot and writes terrain, coast, and water attributes onto an input point cloud.
