@@ -4,21 +4,15 @@
 
 # 01 · Terrain Generation
 
-The terrain generator produces a deterministic 512 × 512 m voxel island from a single seed. It is implemented as a custom PCG node (`C5IslandGenerator`) backed by `FIslandHeightfield` and `FC5GenerationParams`; it does not depend on the engine's landscape system.
-
 ![Terrain generation settings](../Showcase/Screenshots/Terrain/102_TerrainGeneration.png)
 
 *The `PCG_Island` graph in the real UE 5.8 editor. `C5IslandGenerator` exposes seed, noise, height, shape, and meshing parameters; the right panel shows the island-shape values used for the default generation.*
 
-## 1. Design Goals
+## 1. Overview
 
-- **Deterministic:** the same `FIslandTerrainSignature` always produces the same heightfield.
-- **Parameterised:** island shape, height, coast roughness, and beach threshold are artist-controlled.
-- **PCG-native:** generation runs inside the PCG graph, so it participates in normal PCG regeneration and dirty tracking.
-- **Snapshot-based:** generation publishes an immutable heightfield once; consumers never re-run C5.
-- **Voxel-ready:** the heightfield is converted directly into integer surface columns for hidden-face meshing.
+The terrain generator produces a deterministic 512 × 512 m voxel island from a single seed. It is implemented as a custom PCG node (`C5IslandGenerator`) backed by `FIslandHeightfield` and `FC5GenerationParams`; it does not depend on the engine's landscape system.
 
-## 2. Coordinate Model
+Design goals: deterministic output for a given `FIslandTerrainSignature`; artist-controlled island shape, height, coast roughness, and beach threshold; PCG-native generation that participates in normal regeneration and dirty tracking; snapshot-based publishing so consumers never re-run C5; and voxel-ready heightfields converted directly into integer surface columns for hidden-face meshing.
 
 | Concept | Value |
 |---|---|
@@ -32,17 +26,17 @@ The terrain generator produces a deterministic 512 × 512 m voxel island from a 
 
 The generator produces a grid of integer heights. A height of `H` means the terrain surface is at `H` centimetres relative to the grid origin. Negative values are underwater columns; they are kept in the heightfield but produce no solid voxels.
 
-## 3. C5 Algorithm
+## 2. Implementation
 
 The C5 reference implementation is a layered value-noise island. The C++ version follows the same structure with a different RNG/interpolation backend.
 
-### 3.1 Base noise
+### 2.1 Base noise
 
 1. Sample **five value-noise octaves** at wavelengths **160, 80, 40, 20, and 10 m**.
 2. Each octave uses cubic interpolation (`map_coordinates(order=3)` in the reference), reflection at the borders, and clamping to [−1, 1].
 3. Apply **two domain-warp noises** at 160 m and 80 m (four independent noise calls) to distort the sample coordinates before the island profile is applied.
 
-### 3.2 Island profile
+### 2.2 Island profile
 
 4. Build a **radial falloff profile** from the island centre.
 5. Add **angular perturbation** so the coastline is not circular.
@@ -50,18 +44,14 @@ The C5 reference implementation is a layered value-noise island. The C++ version
 7. Keep only the **largest 4-connected land component**; small detached islands are removed.
 8. Compute a **2D Euclidean distance transform** over the land mask; the result is the coast-distance field used by queries (stored in grid cells).
 
-### 3.3 Relief
+### 2.3 Relief
 
-9. In a bay-rotated `u/v` space, add:
-   - ridge noise,
-   - foothill noise,
-   - two hill components,
-   - lowland noise.
+9. In a bay-rotated `u/v` space, add ridge noise, foothill noise, two hill components, and lowland noise.
 10. Multiply the relief by the island mask and the artist-facing strength parameters.
 11. Apply a **Gaussian smoothing** pass with `sigma = 1.5` (truncate 4, radius 6).
 12. Clip to `[−16 m, HeightCap]`, then round with `rint` and store as `int16`.
 
-## 4. Parameters
+### 2.4 Parameters
 
 `FC5GenerationParams` / `UPCGIslandGeneratorSettings` expose:
 
@@ -87,30 +77,7 @@ The C5 reference implementation is a layered value-noise island. The C++ version
 
 The PCG node also accepts a fixed heightfield (`bUseFixedHeightfield`, `FixedHeightfieldPath`, `FixedHeightfieldSize`) for reproducible comparisons against the reference data.
 
-## 5. Reference Parity
-
-The dynamic C++ generator was compared against the local NumPy/SciPy reference for seed 24680:
-
-| Metric | Value |
-|---|---:|
-| Grid | 512 × 512 |
-| Height samples | 262,144 |
-| Land columns | 134,483 |
-| Land surface cubes | 135,175 |
-| Grass cubes | 122,253 |
-| Sand cubes | 12,922 |
-| Connected land components | 1 |
-| Maximum height | 85 m |
-| Minimum height | −16 m |
-| Mean absolute difference | 5.648 m |
-| RMS difference | 8.262 m |
-| Maximum absolute difference | 38 m |
-
-The C++ implementation uses **SplitMix64 + Catmull-Rom** interpolation, while the reference uses **NumPy PCG64 + SciPy cubic splines**. The outputs are therefore not bit-identical. The difference was reviewed and accepted on 2026-11-27; the project does not claim byte-for-byte parity.
-
-Determinism is still guaranteed within the C++ implementation: the same signature always yields the same output.
-
-## 6. From Heightfield to Voxels
+### 2.5 Heightfield to voxels
 
 The generator does not emit a heightmap mesh. It converts each column into a set of solid voxels:
 
@@ -128,12 +95,19 @@ emit k in [Kmin, A)
 
 The extracted voxels are then split into chunks; see [02 · Chunk Mesh](02_ChunkMesh.md).
 
-## 7. Published Output
+## 3. Key Features
 
 For the default 512 m island, generation produces:
 
 | Metric | Value |
 |---|---:|
+| Land columns | 134,483 |
+| Land surface cubes | 135,175 |
+| Grass cubes | 122,253 |
+| Sand cubes | 12,922 |
+| Connected land components | 1 |
+| Maximum height | 85 m |
+| Minimum height | −16 m |
 | Chunks | 161 |
 | Quads | 347,358 |
 | Triangles | 694,716 |
@@ -146,7 +120,31 @@ These are single-machine measurements from the project's acceptance runs; they a
 
 After generation, the node writes the heightfield, settings, version, and coast-distance data into `FIslandTerrainRegistry`. Publishing is what makes the data visible to the PCG query node and the ocean actor.
 
-## 8. Related Files
+## 4. Validation
+
+The dynamic C++ generator was compared against the local NumPy/SciPy reference for seed 24680 on a 512 × 512 grid (262,144 height samples). Headline parity:
+
+| Metric | Value |
+|---|---:|
+| Mean absolute difference | 5.648 m |
+| RMS difference | 8.262 m |
+| Maximum absolute difference | 38 m |
+
+The C++ implementation uses **SplitMix64 + Catmull-Rom** interpolation, while the reference uses **NumPy PCG64 + SciPy cubic splines**. The outputs are therefore not bit-identical. The difference was reviewed and accepted on 2026-11-27; the project does not claim byte-for-byte parity.
+
+Determinism is still guaranteed within the C++ implementation: the same signature always yields the same output.
+
+See [Validation Overview](../Testing/ValidationOverview.md) for the complete parity data.
+
+## 5. Limitations
+
+- The C++ and reference implementations are structurally equivalent but not numerically identical.
+- The generator is CPU-side and runs on the main thread during PCG execution.
+- Negative underwater columns are stored but not meshed; there is no underwater terrain surface.
+- The fixed-heightfield path is intended for validation, not for runtime streaming of external data.
+- Very large grid sizes would increase generation and extraction time linearly; the project only validates 256 m and 512 m configurations.
+
+## 6. References
 
 | File | Role |
 |---|---|
@@ -154,11 +152,3 @@ After generation, the node writes the heightfield, settings, version, and coast-
 | `Source/Voxellsles/Terrain/PCGIslandGenerator.cpp/.h` | `C5IslandGenerator` PCG node |
 | `Source/Voxellsles/Terrain/IslandTerrainData.cpp/.h` | Settings, signature, registry |
 | `Content/VoxelIsles/PCG/PCG_Island.uasset` | Main generation graph |
-
-## 9. Limitations
-
-- The C++ and reference implementations are structurally equivalent but not numerically identical.
-- The generator is CPU-side and runs on the main thread during PCG execution.
-- Negative underwater columns are stored but not meshed; there is no underwater terrain surface.
-- The fixed-heightfield path is intended for validation, not for runtime streaming of external data.
-- Very large grid sizes would increase generation and extraction time linearly; the project only validates 256 m and 512 m configurations.

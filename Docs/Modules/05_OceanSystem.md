@@ -10,7 +10,7 @@ The ocean system is a custom C++ actor that positions a large water plane at the
 
 > **Setup note:** To restore the surface locally, follow the **[Ocean Material Setup Guide](../Guides/OceanMaterialSetup.md)** ([简体中文版](../Guides/OceanMaterialSetup.zh-CN.md)). It covers downloading and installing Mineprep v0.7-pre1, creating your own material instance for `WaterMaterial`, and the fallback when Mineprep is not installed. The guide grants no redistribution rights.
 
-## 1. Actor Roles
+## 1. Overview
 
 The map contains several water-related objects. They are not interchangeable:
 
@@ -23,9 +23,9 @@ The map contains several water-related objects. They are not interchangeable:
 
 Only `AIslandOceanActor` owns the `FOceanParameters`, water-level math, and Blueprint query API described below. `BP_VoxelOcean` should not be presented as the source of the water simulation; its internals were not re-audited for this public snapshot.
 
-## 2. Surface Composition
+## 2. Implementation
 
-`AIslandOceanActor` owns one `StaticMeshComponent` named `OceanSurface`:
+**Surface composition.** `AIslandOceanActor` owns one `StaticMeshComponent` named `OceanSurface`:
 
 - mesh: `/Engine/BasicShapes/Plane`
 - material: a dynamic material instance created from the assignable `WaterMaterial` property (the original local validation used `MI_HaiDao_Water`; the public release does not hard-code it)
@@ -35,7 +35,7 @@ Only `AIslandOceanActor` owns the `FOceanParameters`, water-level math, and Blue
 
 `MI_HaiDao_Water` is excluded from the public repository, and the public source no longer hard-codes its path. `WaterMaterial` is an `EditAnywhere` property; until a project-owned material is assigned, the actor reports `IsOceanValid() == false` and hides the surface. The actor logic, water math, and query API remain intact.
 
-## 3. Water-Level Math
+**Water-level math.** This module owns the water-level formulas; other modules link here.
 
 ```
 TerrainSeaLevelWorldZ = GridMinWorld.Z + Settings.SeaLevel
@@ -54,7 +54,20 @@ Key points:
 
 The default `FOceanParameters::WaterLevelOffsetCm` is 48 cm. That default is not the same as the `HaiDao` instance value of 168 cm; the instance overrides it to compensate for the level's −120 cm sea level.
 
-## 4. Parameters
+**Terrain binding.** `TerrainSource` is an `APCGVolume*` marked `EditInstanceOnly`. The actor resolves the registry snapshot from that volume and repositions the surface on publish/change events.
+
+Verified binding (VOX-009/010 and the showcase session):
+
+```
+source = PCGVolume_1
+waterZ = 48.00
+valid  = 1
+legacyHidden = 1
+```
+
+`SyncOceanToTerrain` is idempotent and reuses the existing actor, mesh, and material instance; it does not spawn a new surface per update.
+
+## 3. Key Features
 
 `FOceanParameters`:
 
@@ -77,9 +90,7 @@ The default `FOceanParameters::WaterLevelOffsetCm` is 48 cm. That default is not
 
 The last nine are material parameters. They are applied to the dynamic material instance; the C++ layer does not implement the water shading itself.
 
-## 5. Blueprint API
-
-### Functions
+**Functions**
 
 - `GetTerrainSourceComponent` / `SetTerrainSourceComponent`
 - `SetOceanParameters`
@@ -95,7 +106,7 @@ The last nine are material parameters. They are applied to the dynamic material 
 - `GetTerrainFrame`
 - `QueryTerrain`
 
-### Events
+**Events**
 
 - `OnTerrainDataPublished`
 - `OnTerrainDataChanged`
@@ -105,42 +116,28 @@ The last nine are material parameters. They are applied to the dynamic material 
 
 Failure semantics: false or `NaN`, never a fabricated success. Out-of-bounds XY, no snapshot, or an unbound terrain source produce invalid results.
 
-## 6. Terrain Binding
+## 4. Validation
 
-`TerrainSource` is an `APCGVolume*` marked `EditInstanceOnly`. The actor resolves the registry snapshot from that volume and repositions the surface on publish/change events.
-
-Verified binding (VOX-009/010 and the showcase session):
-
-```
-source = PCGVolume_1
-waterZ = 48.00
-valid  = 1
-legacyHidden = 1
-```
-
-`SyncOceanToTerrain` is idempotent and reuses the existing actor, mesh, and material instance; it does not spawn a new surface per update.
-
-## 7. Material A/B Evidence
-
-VOX-008 exercised the nine material parameters with A/B captures. All nine produced a measurable change:
-
-| Parameter | Mean pixel difference | Pixels changed |
-|---|---:|---:|
-| `WaterColor` | 12.87 | 59.9% |
-| `Roughness` | 36.17 | 82.6% |
-| `WaveStrength` | 4.92 | 18.1% |
-| `WaveSize` | 3.56 | 8.7% |
-| `FlowSpeed` | 3.29 | 6.7% |
-| `MaxDepthCm` | 3.18 | 6.1% |
-| `CausticIntensity` | 3.34 | 7.8% |
-| `CausticSize` | 3.64 | 8.9% |
-| `Turbidity` | 3.41 | 7.7% |
+VOX-008 exercised the nine material parameters with A/B captures. All nine were measurably effective. The strongest responses were `WaterColor` (mean pixel difference **12.87**, **59.9%** of pixels changed) and `Roughness` (mean **36.17**, **82.6%** changed). See the complete 9-row table in [Validation Overview §5](../Testing/ValidationOverview.md#5-ocean-parameters-vox-008).
 
 This verifies the parameter plumbing, not the shader's authorship. The shader remains a third-party dependency.
 
 Performance snapshot from the same run: 1 actor / 1 mesh / 1 material instance, `GenerateC5` delta 0, working set 5.260 GiB, private 7.764 GiB, GPU 6.16 ms, texture 1,360 MB. Per-process dedicated VRAM was not measurable.
 
-## 8. Related Files
+## 5. Limitations
+
+- The public repository does not include the water material; the ocean stays hidden until a material is assigned to `WaterMaterial`.
+- The water shader is third-party; do not attribute it to VoxelIsles.
+- The screenshot that showed the third-party material has been removed from the public showcase because the upstream redistribution terms are unresolved.
+- `TerrainSource` is instance-only and must be assigned per placed actor.
+- Duplicate ocean actors are allowed; there is no singleton enforcement.
+- The actor does not tick; it depends on registry/ocean events.
+- `RenderOffsetCm` can make the visual surface disagree with logical water queries if misused.
+- Roughness override depends on the Chinese material parameter name `粗糙度`.
+- The legacy ocean actor and `WaterZone_0` remain in the map.
+- Cleanup/unload behaviour was not re-verified after VOX-010.
+
+## 6. References
 
 | File | Role |
 |---|---|
@@ -151,14 +148,7 @@ Performance snapshot from the same run: 1 actor / 1 mesh / 1 material instance, 
 | `Content/Mineprep/` (excluded) | Third-party material/texture source |
 | `Content/HaiDao/MI_HaiDao_Water.uasset` (excluded) | Derived material instance |
 
-## 9. Limitations
+Related docs:
 
-- The public repository does not include the water material; the ocean stays hidden until a material is assigned to `WaterMaterial`.
-- The water shader is third-party; do not attribute it to VoxelIsles.
-- `TerrainSource` is instance-only and must be assigned per placed actor.
-- Duplicate ocean actors are allowed; there is no singleton enforcement.
-- The actor does not tick; it depends on registry/ocean events.
-- `RenderOffsetCm` can make the visual surface disagree with logical water queries if misused.
-- Roughness override depends on the Chinese material parameter name `粗糙度`.
-- The legacy ocean actor and `WaterZone_0` remain in the map.
-- Cleanup/unload behaviour was not re-verified after VOX-010.
+- [Ocean Material Setup Guide](../Guides/OceanMaterialSetup.md) · [简体中文](../Guides/OceanMaterialSetup.zh-CN.md)
+- [Validation Overview §5](../Testing/ValidationOverview.md#5-ocean-parameters-vox-008)

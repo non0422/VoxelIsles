@@ -10,7 +10,7 @@
 
 > **中文说明：** 若需在本地恢复水面显示，请阅读 **[海洋材质配置指南（简体中文）](../Guides/OceanMaterialSetup.zh-CN.md)**（[English](../Guides/OceanMaterialSetup.md)）：其中说明 Mineprep v0.7-pre1 的下载/安装、如何创建自己的材质实例并指定给 `WaterMaterial`，以及不安装 Mineprep 时的替代方案。该指南不授予任何再分发权。
 
-## 1. Actor 角色
+## 1. 概述
 
 地图中包含若干与水体相关的对象。它们不可互换：
 
@@ -23,9 +23,9 @@
 
 只有 `AIslandOceanActor` 拥有下文描述的 `FOceanParameters`、水位数学和蓝图查询 API。`BP_VoxelOcean` 不应被呈现为水体模拟的来源；其内部实现未针对此公开快照重新审计。
 
-## 2. 表面组成
+## 2. 核心实现
 
-`AIslandOceanActor` 拥有一个名为 `OceanSurface` 的 `StaticMeshComponent`：
+**表面组成。** `AIslandOceanActor` 拥有一个名为 `OceanSurface` 的 `StaticMeshComponent`：
 
 - 网格：`/Engine/BasicShapes/Plane`
 - 材质：由可指定的 `WaterMaterial` 属性创建的动态材质实例（最初的本地验证使用 `MI_HaiDao_Water`；公开发行版不硬编码它）
@@ -35,7 +35,7 @@
 
 `MI_HaiDao_Water` 已从公共仓库中排除，公共源码也不再硬编码其路径。`WaterMaterial` 是一个 `EditAnywhere` 属性；在指定项目自有材质之前，Actor 报告 `IsOceanValid() == false` 并隐藏表面。Actor 逻辑、水体数学和查询 API 保持完整。
 
-## 3. 水位数学
+**水位数学。** 本模块拥有关联的水位公式；其他模块链接至此。
 
 ```
 TerrainSeaLevelWorldZ = GridMinWorld.Z + Settings.SeaLevel
@@ -54,7 +54,20 @@ WaterDepthCm          = max(0, WaterLevelWorldZ − TerrainSurfaceWorldZ)
 
 `FOceanParameters::WaterLevelOffsetCm` 的默认值为 48 cm。该默认值与 `HaiDao` 实例的 168 cm 不同；实例覆盖它，以补偿关卡 −120 cm 的海平面。
 
-## 4. 参数
+**地形绑定。** `TerrainSource` 是一个标记为 `EditInstanceOnly` 的 `APCGVolume*`。Actor 从该体积解析注册表快照，并在发布/变更事件时重新定位表面。
+
+已验证绑定（VOX-009/010 及展示会话）：
+
+```
+source = PCGVolume_1
+waterZ = 48.00
+valid  = 1
+legacyHidden = 1
+```
+
+`SyncOceanToTerrain` 是幂等的，并复用现有的 Actor、网格和材质实例；它不会在每次更新时生成新表面。
+
+## 3. 主要功能
 
 `FOceanParameters`：
 
@@ -77,9 +90,7 @@ WaterDepthCm          = max(0, WaterLevelWorldZ − TerrainSurfaceWorldZ)
 
 最后九项是材质参数。它们被应用到动态材质实例；C++ 层本身不实现水体着色。
 
-## 5. 蓝图 API
-
-### 函数
+**函数**
 
 - `GetTerrainSourceComponent` / `SetTerrainSourceComponent`
 - `SetOceanParameters`
@@ -95,7 +106,7 @@ WaterDepthCm          = max(0, WaterLevelWorldZ − TerrainSurfaceWorldZ)
 - `GetTerrainFrame`
 - `QueryTerrain`
 
-### 事件
+**事件**
 
 - `OnTerrainDataPublished`
 - `OnTerrainDataChanged`
@@ -105,42 +116,28 @@ WaterDepthCm          = max(0, WaterLevelWorldZ − TerrainSurfaceWorldZ)
 
 失败语义：false 或 `NaN`，绝不伪造成功。越界 XY、无快照或未绑定地形源都会产生无效结果。
 
-## 6. 地形绑定
+## 4. 测试与验证
 
-`TerrainSource` 是一个标记为 `EditInstanceOnly` 的 `APCGVolume*`。Actor 从该体积解析注册表快照，并在发布/变更事件时重新定位表面。
-
-已验证绑定（VOX-009/010 及展示会话）：
-
-```
-source = PCGVolume_1
-waterZ = 48.00
-valid  = 1
-legacyHidden = 1
-```
-
-`SyncOceanToTerrain` 是幂等的，并复用现有的 Actor、网格和材质实例；它不会在每次更新时生成新表面。
-
-## 7. 材质 A/B 证据
-
-VOX-008 通过 A/B 捕获检验了九个材质参数。九个参数均产生了可测量的变化：
-
-| 参数 | 平均像素差异 | 变化像素 |
-|---|---:|---:|
-| `WaterColor` | 12.87 | 59.9% |
-| `Roughness` | 36.17 | 82.6% |
-| `WaveStrength` | 4.92 | 18.1% |
-| `WaveSize` | 3.56 | 8.7% |
-| `FlowSpeed` | 3.29 | 6.7% |
-| `MaxDepthCm` | 3.18 | 6.1% |
-| `CausticIntensity` | 3.34 | 7.8% |
-| `CausticSize` | 3.64 | 8.9% |
-| `Turbidity` | 3.41 | 7.7% |
+VOX-008 通过 A/B 捕获检验了九个材质参数。九个参数均产生了可测量的变化。响应最强的是 `WaterColor`（平均像素差异 **12.87**，**59.9%** 像素变化）和 `Roughness`（平均 **36.17**，**82.6%** 变化）。完整的 9 行表格见[验证总览 §5](../Testing/ValidationOverview.zh-CN.md#5-海洋参数vox-008)。
 
 这验证的是参数管路，而非着色器的作者身份。该着色器仍是第三方依赖。
 
 同一次运行的性能快照：1 个 Actor / 1 个网格 / 1 个材质实例，`GenerateC5` 增量为 0，工作集 5.260 GiB，私有内存 7.764 GiB，GPU 6.16 ms，纹理 1,360 MB。每进程专用 VRAM 无法测量。
 
-## 8. 相关文件
+## 5. 已知限制
+
+- 公共仓库不包含水体材质；在将材质指定给 `WaterMaterial` 之前，海洋保持隐藏。
+- 水体着色器是第三方资源；不要将其归因于 VoxelIsles。
+- 展示该第三方材质的截图已从公开展示中移除，因为上游再分发条款尚未明确。
+- `TerrainSource` 仅限实例，必须为每个已放置的 Actor 指定。
+- 允许重复的海洋 Actor；没有单例强制。
+- Actor 不进行 tick；它依赖注册表/海洋事件。
+- 若使用不当，`RenderOffsetCm` 会使可视表面与逻辑水体查询不一致。
+- 粗糙度覆盖依赖中文材质参数名 `粗糙度`。
+- 遗留海洋 Actor 和 `WaterZone_0` 仍保留在地图中。
+- VOX-010 之后未重新验证清理/卸载行为。
+
+## 6. 参考
 
 | 文件 | 职责 |
 |---|---|
@@ -151,14 +148,7 @@ VOX-008 通过 A/B 捕获检验了九个材质参数。九个参数均产生了�
 | `Content/Mineprep/`（已排除） | 第三方材质/纹理源 |
 | `Content/HaiDao/MI_HaiDao_Water.uasset`（已排除） | 派生材质实例 |
 
-## 9. 限制
+相关文档：
 
-- 公共仓库不包含水体材质；在将材质指定给 `WaterMaterial` 之前，海洋保持隐藏。
-- 水体着色器是第三方资源；不要将其归因于 VoxelIsles。
-- `TerrainSource` 仅限实例，必须为每个已放置的 Actor 指定。
-- 允许重复的海洋 Actor；没有单例强制。
-- Actor 不进行 tick；它依赖注册表/海洋事件。
-- 若使用不当，`RenderOffsetCm` 会使可视表面与逻辑水体查询不一致。
-- 粗糙度覆盖依赖中文材质参数名 `粗糙度`。
-- 遗留海洋 Actor 和 `WaterZone_0` 仍保留在地图中。
-- VOX-010 之后未重新验证清理/卸载行为。
+- [海洋材质配置指南](../Guides/OceanMaterialSetup.zh-CN.md) · [English](../Guides/OceanMaterialSetup.md)
+- [验证总览 §5](../Testing/ValidationOverview.zh-CN.md#5-海洋参数vox-008)

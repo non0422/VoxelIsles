@@ -6,7 +6,9 @@
 
 VoxelIsles is organised around one rule: **terrain is generated once and published as an immutable snapshot; everything else reads it.** This keeps generation, meshing, queries, and rendering from duplicating the C5 algorithm or drifting out of sync.
 
-## 1. Module Map
+## 1. Overview
+
+The module map shows the flow from generation to consumers; the layer table maps each area to its files and responsibility.
 
 ```mermaid
 flowchart TB
@@ -45,7 +47,9 @@ flowchart TB
 | Ocean | `Ocean/IslandOceanActor.*`, `IslandOcean.*` | Surface placement, water math, queries |
 | Bootstrap/tests | `IslandBootstrap.cpp`, `Terrain/Tests/*` | Console commands, map setup, validation harnesses |
 
-## 2. Generation → Publish Sequence
+## 2. Implementation
+
+### Generation → publish sequence
 
 ```mermaid
 sequenceDiagram
@@ -70,9 +74,9 @@ sequenceDiagram
 
 A failed or cancelled generation does not reach publish. The previous snapshot remains current. `Cleanup` invalidates the snapshot, and queries return invalid data.
 
-## 3. Registry Contract
+### Registry contract
 
-### States
+#### States
 
 | State | Meaning |
 |---|---|
@@ -80,14 +84,14 @@ A failed or cancelled generation does not reach publish. The previous snapshot r
 | `Dirty` | Parameters differ; the snapshot is stale |
 | `Unknown` | No snapshot, multiple generators, unparsable graph, or cleanup |
 
-### Versioning
+#### Versioning
 
 - The version increments only on a successful publish.
 - Consumers can compare `TerrainVersion` before/after regeneration.
 - A query never increments the version.
 - PIE generates its own snapshot; it does not share the editor's.
 
-### Failure model
+#### Failure model
 
 There are no silent edge clamps. Out-of-bounds, missing snapshot, or unbound ocean source produces:
 
@@ -97,7 +101,7 @@ There are no silent edge clamps. Out-of-bounds, missing snapshot, or unbound oce
 
 This is deliberate: a gameplay system must be able to distinguish "sea level 0" from "no data".
 
-## 4. Terrain Query Path
+### Terrain query path
 
 `UPCGTerrainQuerySettings` reads the provider and writes attributes onto the point cloud:
 
@@ -109,7 +113,7 @@ The `Input` node exists in the graph but is not connected. The node is main-thre
 
 The query exposes 13 attributes, including height, slope, normal, terrain type, coast distance, version, terrain/water validity, water level, depth, and the two submersion flags. See [04 · PCG Integration](../Modules/04_PCGIntegration.md).
 
-## 5. Ocean Path
+### Ocean path
 
 `AIslandOceanActor`:
 
@@ -122,7 +126,9 @@ The query exposes 13 attributes, including height, slope, normal, terrain type, 
 
 The water material is external. The C++ actor owns placement and queries, not shading.
 
-## 6. Coordinate and Unit Conventions
+## 3. Key Features
+
+### Coordinates and units
 
 | Quantity | Convention |
 |---|---|
@@ -137,7 +143,7 @@ The water material is external. The C++ actor owns placement and queries, not sh
 
 These conventions are repeated in the API docs because mixing centimetres, metres, and cells is the most common integration mistake.
 
-## 7. Lifecycle and Ownership
+### Lifecycle and ownership
 
 - The registry owns published snapshots.
 - The heightfield is immutable after publish; readers do not lock.
@@ -146,7 +152,18 @@ These conventions are repeated in the API docs because mixing centimetres, metre
 - The query node owns no terrain data; it samples the provider.
 - Editor console commands are `WITH_EDITOR` only; runtime does not depend on them.
 
-## 8. Design Decisions and Trade-offs
+### Public repository boundary
+
+This repository contains the self-developed code and content. The following are deliberately outside the boundary:
+
+- Mineprep water assets and `MI_HaiDao_Water`,
+- the imported `SM_Block_Cube_12T` model,
+- engine binaries/content,
+- internal test evidence and local paths.
+
+## 4. Validation
+
+The contracts described above — registry states, version semantics, failure model, query path, and ocean path — were verified by VOX-009. See [Validation Overview](../Testing/ValidationOverview.md).
 
 | Decision | Why | Cost |
 |---|---|---|
@@ -157,18 +174,17 @@ These conventions are repeated in the API docs because mixing centimetres, metre
 | Main-thread queries | Simplicity and determinism | Not suitable for heavy worker-thread sampling |
 | Analytic water queries | No physics volume or overlap cost | Water shader and logic can diverge if `RenderOffsetCm` is misused |
 
-## 9. Public Repository Boundary
+## 5. Limitations
 
-This repository contains the self-developed code and content. The following are deliberately outside the boundary:
+- The terrain pipeline is tied to the PCG execution lifetime.
+- The full heightfield is resident in memory.
+- Queries are main-thread only and unsuitable for heavy worker-thread sampling.
+- Water shading is external; the C++ actor owns placement and queries, not shading.
+- There are no silent clamps: consumers must check `TerrainValid` / `WaterValid` rather than treating 0/NaN as real data.
+- Hidden-face extraction moves seam handling complexity into the mesher.
+- The public scene is not a complete visual reproduction: the level references the excluded water material, and the imported model is not included. Terrain generation, chunk meshing, the registry, and PCG queries remain reviewable and buildable.
 
-- Mineprep water assets and `MI_HaiDao_Water`,
-- the imported `SM_Block_Cube_12T` model,
-- engine binaries/content,
-- internal test evidence and local paths.
-
-Because the level references the excluded water material, the public scene is not a complete visual reproduction. Terrain generation, chunk meshing, the registry, and PCG queries remain reviewable and buildable.
-
-## 10. Related Documents
+## 6. References
 
 - [Terrain Generation](../Modules/01_TerrainGeneration.md)
 - [Chunk Mesh](../Modules/02_ChunkMesh.md)

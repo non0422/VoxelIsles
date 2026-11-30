@@ -4,9 +4,13 @@
 
 # 验证概览
 
+## 1. 概述
+
 本页概述已验证的内容、验证方式以及仍待解决的问题。它是一份精简的公开记录；内部工作项目包含完整日志、CSV 文件与截图集。
 
-## 1. 测试矩阵
+范围是 VoxelIsles UE 5.8 插件在编辑器与 PIE 中的实际运行：地形生成、分块网格提取、材质与参数覆盖、分块生命周期、地形注册表与蓝图 API、PCG 查询，以及海洋参数绑定。每进程专用 VRAM、A4 之后的清理回归，以及独立打包构建，均超出现有证据可确认的范围；相关事项列于 §5。
+
+完整测试矩阵：
 
 | 领域 | 测试 | 结果 | 证据 |
 |---|---|---|---|
@@ -27,9 +31,58 @@
 | VRAM | 每进程专用 VRAM | **未验证（UNKNOWN）** | 现有工具无法测量 |
 | 打包 | 独立打包构建 | 未执行 | 仅编辑器内验证 |
 
-## 2. C5 一致性
+## 2. 核心实现
 
-C++ 实现使用 SplitMix64 + Catmull-Rom；参考实现使用 NumPy PCG64 + SciPy 三次样条。二者在结构上等价，但并非逐位相同。
+### 测试环境
+
+- UE 5.8（已用 5.8.4 测试）
+- Visual Studio 2022 C++ 工具链
+- Windows、DX12
+
+### 复现步骤
+
+1. 在 Development Editor 配置下构建 `VoxellslesEditor`。
+2. 打开 `HaiDao`。
+3. 运行 `VoxelIsles.VOX006.Prepare`（或生成 `PCGVolume1`）。
+4. 确认日志报告了已发布的地形版本以及 `source=PCGVolume_1`。
+5. 运行 `VoxelIsles.VOX006.QueryGraph` 并过滤 `LogVOX006Graph`。
+6. 预期出现三行结果以及 `VOX006 PCG PASS`。
+
+公共仓库排除了水体材质，因此海洋表面会显示缺失材质的回退效果。地形与查询验证不依赖水体着色器。
+
+### 测量方法
+
+C5 一致性将项目的 C++ 生成器（SplitMix64 + Catmull-Rom）与 NumPy PCG64 + SciPy 三次样条参考实现进行对比，网格为 512 × 512，种子为 24680。二者在结构上等价，但并非逐位相同，因此对比以差异指标报告，并按容差接受，而非按字节相等接受。
+
+### 截图完整性
+
+每张公开截图均截取自真实的 UE 5.8 编辑器会话，在本次发布过程中经过视觉检查，并基于文件字节计算哈希；记录值为 SHA-256 摘要的前八位十六进制。文件名、分辨率与哈希前缀列于 §4.6。已知视觉注意事项：视口截图中的红色 PCG 体积边界、中文编辑器 UI，以及部分截图中的未保存指示。
+
+## 3. 主要功能
+
+各测试类别所证明的内容：
+
+| 领域 | 证明内容 |
+|---|---|
+| C5 一致性 | C++ 生成器在接受的容差内跟随 NumPy/SciPy 参考实现；不声称逐字节一致。 |
+| 确定性 | 重复相同签名可复现相同的发布输出。 |
+| 规模 | 256 m 与 512 m 岛屿均通过验收。 |
+| 表面提取 | 隐藏面剔除得到预期的分块、四边形与三角形数量。 |
+| 预览网格 | 预览为单表面、单组件网格，且无碰撞。 |
+| 材质 | 11 个地形参数全部生效。 |
+| 覆盖 | 15 个参数覆盖全部生效。 |
+| 生命周期 | 分块与碰撞释放可降低工作集。 |
+| 注册表与蓝图 API | 发布、版本与脏状态语义以及 26 行查询在编辑器的真实 RHI 下可用。 |
+| PCG 查询与海洋绑定 | 查询读取已发布快照，水位与海洋 actor 一致，无效采样返回零值与 false 标志。 |
+| 海洋参数 | 九个参数均能可测量地改变渲染帧；这属于参数接线，而非着色器创作。 |
+
+A4 之后的清理、每进程 VRAM 与打包构建不在本测试集证明范围内，列于 §5。
+
+## 4. 测试与验证
+
+### 4.1 C5 一致性
+
+结构等价，但并非逐位相同：
 
 | 指标 | 数值 |
 |---|---:|
@@ -46,7 +99,7 @@ C++ 实现使用 SplitMix64 + Catmull-Rom；参考实现使用 NumPy PCG64 + Sci
 
 该差异已于 2026-11-27 审查并接受。本项目不声称逐字节一致。
 
-## 3. 注册表与蓝图回归（VOX-009）
+### 4.2 注册表与蓝图回归（VOX-009）
 
 VOX-009 在真实编辑器中使用 RHI/PIE 重新运行了系统，而非 null-RHI 结构性测试。
 
@@ -65,7 +118,7 @@ VOX-009 在真实编辑器中使用 RHI/PIE 重新运行了系统，而非 null-
 - 每进程专用 VRAM 无法测量。
 - 该次运行的截图未由先前的 agent 进行视觉确认；当前展示截图集已在此次发布过程中经过视觉检查。
 
-## 4. PCG 三点查询
+### 4.3 PCG 三点查询
 
 命令：
 
@@ -92,7 +145,7 @@ VoxelIsles.VOX006.QueryGraph /Game/HaiDao/Map/HaiDao.HaiDao:PersistentLevel.VOX0
 
 图本身是 `Create Points → Terrain Query → Output`；`Input` 节点存在但未连接。
 
-## 5. 海洋参数（VOX-008）
+### 4.4 海洋参数（VOX-008）
 
 九个材质参数产生了可测量的 A/B 变化。效果最强的项：
 
@@ -110,9 +163,9 @@ VoxelIsles.VOX006.QueryGraph /Game/HaiDao/Map/HaiDao.HaiDao:PersistentLevel.VOX0
 
 这验证的是参数应用，而非着色器创作。该着色器是第三方依赖，已从仓库中排除。
 
-性能快照：1 个 actor、1 个网格、1 个材质实例，`GenerateC5` 增量 0，工作集 5.260 GiB，私有内存 7.764 GiB，GPU 6.16 ms，纹理 1,360 MB，RHI 预算 6,469 MB。
+本次运行的性能快照：1 个 actor、1 个网格、1 个材质实例，`GenerateC5` 增量 0，工作集 5.260 GiB，私有内存 7.764 GiB，GPU 6.16 ms，纹理 1,360 MB，RHI 预算 6,469 MB。
 
-## 6. 性能快照
+### 4.5 性能快照
 
 | 指标 | 数值 |
 |---|---:|
@@ -120,12 +173,12 @@ VoxelIsles.VOX006.QueryGraph /Game/HaiDao/Map/HaiDao.HaiDao:PersistentLevel.VOX0
 | 表面提取 | ≈0.18 s |
 | 首次完整生成 | ≈2.98 s |
 | 预热生成 | ≈1.86 s |
-| PIE | 1860 × 1228 下 60 FPS |
+| PIE | 60 FPS（1860 × 1228） |
 | 三角形数（默认岛屿） | 694,716 |
 
 单机测量；并非平台基准测试。
 
-## 7. 截图完整性
+### 4.6 截图完整性
 
 四张公开截图截取自真实的 UE 5.8 编辑器会话，并经过视觉检查。
 
@@ -138,26 +191,9 @@ VoxelIsles.VOX006.QueryGraph /Game/HaiDao/Map/HaiDao.HaiDao:PersistentLevel.VOX0
 
 已知视觉注意事项：视口截图中的红色 PCG 体积边界、中文编辑器 UI，以及部分截图中的未保存指示。
 
-## 8. 复现
+## 5. 已知限制
 
-### 前置条件
-
-- UE 5.8（已用 5.8.4 测试）
-- Visual Studio 2022 C++ 工具链
-- Windows、DX12
-
-### 步骤
-
-1. 在 Development Editor 配置下构建 `VoxellslesEditor`。
-2. 打开 `HaiDao`。
-3. 运行 `VoxelIsles.VOX006.Prepare`（或生成 `PCGVolume1`）。
-4. 确认日志报告了已发布的地形版本以及 `source=PCGVolume_1`。
-5. 运行 `VoxelIsles.VOX006.QueryGraph` 并过滤 `LogVOX006Graph`。
-6. 预期出现三行结果以及 `VOX006 PCG PASS`。
-
-公共仓库排除了水体材质，因此海洋表面会显示缺失材质的回退效果。地形与查询验证不依赖水体着色器。
-
-## 9. 待办事项
+### 待办事项
 
 | 事项 | 状态 | 重要性 |
 |---|---|---|
@@ -169,9 +205,29 @@ VoxelIsles.VOX006.QueryGraph /Game/HaiDao/Map/HaiDao.HaiDao:PersistentLevel.VOX0
 | 打包构建 | 未执行 | 验证基于编辑器/PIE |
 | C5 参考数据的外部来源 | 未记录（Undocumented） | 本地参考数据未发布 |
 
-## 10. 报告政策
+### 已知缺口
+
+- **清理（A4）：** VOX-010 A4 未重跑，因此该节点之后的清理/卸载行为为 UNKNOWN。
+- **每进程 VRAM：** 现有工具无法隔离专用 VRAM；仅报告聚合数值。
+- **打包构建：** 未测试独立打包构建；所有验证均基于编辑器/PIE。
+- **CI：** 记录的验证为手动编辑器/PIE 运行；本记录不包含 CI 产出的证据。
+- **水体着色器：** 第三方着色器已从公共仓库排除，不作为项目代码验证。
+
+### 报告政策
 
 - 只有当真实运行产生了日志或截图时，功能才会被标记为 PASS。
 - 来自 null-RHI 运行的结构性蓝图验证不被视为玩法证明；VOX-009 用真实 RHI 回归取代了它。
 - 未知事项列为 UNKNOWN，而非根据相邻的通过项推断。
 - 第三方着色器行为与项目自有的参数接线分开报告。
+
+## 6. 参考
+
+- [文档首页](../README.zh-CN.md)
+- [系统架构](../Architecture/SystemArchitecture.zh-CN.md)
+- [地形生成](../Modules/01_TerrainGeneration.zh-CN.md)
+- [分块网格](../Modules/02_ChunkMesh.zh-CN.md)
+- [地形数据 API](../Modules/03_TerrainDataAPI.zh-CN.md)
+- [PCG 集成](../Modules/04_PCGIntegration.zh-CN.md)
+- [海洋系统](../Modules/05_OceanSystem.zh-CN.md)
+- [展示](../Showcase/README.zh-CN.md)
+- 上文引用的内部工作项：VOX-003、VOX-004、VOX-006、VOX-008、VOX-009、VOX-010、MP-002。

@@ -4,9 +4,11 @@
 
 # 03 · Terrain Data API
 
+## 1. Overview
+
 The terrain data layer is the contract between generation and everything that consumes the terrain. It owns the immutable heightfield snapshot, the version counter, the dirty state, and the query functions used by C++, Blueprint, PCG, and the ocean actor.
 
-## 1. Module Boundaries
+### 1.1 Module boundaries
 
 | Unit | Responsibility | Visibility |
 |---|---|---|
@@ -19,7 +21,7 @@ The terrain data layer is the contract between generation and everything that co
 
 The registry never depends on the ocean actor or the PCG query node. Dependencies point inward: consumers query the registry; the registry does not know who is listening.
 
-## 2. Snapshot Model
+### 1.2 Snapshot model
 
 A snapshot contains:
 
@@ -31,20 +33,7 @@ A snapshot contains:
 
 Snapshots are immutable. A query never mutates the heightfield or triggers generation.
 
-### 2.1 Generation → publish
-
-```
-PCGVolume generation
-    → C5IslandGenerator builds heightfield
-    → Registry.Stage(pending snapshot)
-    → PCG OnPCGGraphGenerated
-    → Registry.Generated publishes snapshot, ++version, broadcasts
-    → ocean repositions / PCG query reads new data
-```
-
-`Stage` only records a pending snapshot. A failed or cancelled generation must not publish; the previous snapshot remains current. The version increments only on a successful publish.
-
-### 2.2 Dirty state
+### 1.3 Dirty state
 
 | State | Meaning |
 |---|---|
@@ -52,11 +41,13 @@ PCGVolume generation
 | `Dirty` | Parameters differ; the snapshot is stale |
 | `Unknown` | No snapshot, multiple enabled generator nodes, unparsable graph, or after cleanup |
 
-The `Clean → Dirty → Clean` transition was verified in both editor and PIE during VOX-006/VOX-009. PIE generates its own snapshot; it does not reuse the editor's.
+PIE generates its own snapshot; it does not reuse the editor's.
 
 `Cleanup` invalidates the snapshot. After cleanup, queries return `false`/`0` rather than a plausible stale value.
 
-## 3. Provider Query Surface
+## 2. Implementation
+
+### 2.1 Provider query surface
 
 `FIslandTerrainDataProvider` exposes:
 
@@ -81,7 +72,7 @@ The `Clean → Dirty → Clean` transition was verified in both editor and PIE d
 | `GetBlockSizeCm()` | Voxel size |
 | `IsInsideGrid()` | Bounds check |
 
-### 3.1 Coordinate semantics
+**Coordinate semantics:**
 
 - Heights are stored as `int16` centimetres.
 - `GetHeightAtLocation` uses nearest-grid sampling; it does not bilinearly interpolate.
@@ -89,24 +80,30 @@ The `Clean → Dirty → Clean` transition was verified in both editor and PIE d
 - Coast distance is in cells; multiply by `BlockSizeCm` for centimetres.
 - Out-of-bounds queries return `false` and invalid numeric outputs rather than clamping to the edge.
 
-## 4. Water Semantics
-
-Water is defined relative to the terrain grid, not as an absolute world constant:
+### 2.2 Stage → publish
 
 ```
-TerrainSeaLevelWorldZ = GridMinWorld.Z + Settings.SeaLevel
-WaterLevelWorldZ      = TerrainSeaLevelWorldZ + WaterLevelOffsetCm
-RenderSurfaceZ        = WaterLevelWorldZ + RenderOffsetCm
-WaterDepthCm          = max(0, WaterLevelWorldZ − TerrainSurfaceWorldZ)
+PCGVolume generation
+    → C5IslandGenerator builds heightfield
+    → Registry.Stage(pending snapshot)
+    → PCG OnPCGGraphGenerated
+    → Registry.Generated publishes snapshot, ++version, broadcasts
+    → ocean repositions / PCG query reads new data
 ```
 
-- `WaterLevelOffsetCm` is an **offset**, not an absolute Z.
-- `RenderOffsetCm` only shifts the rendered surface; it does not change logical water queries.
-- `MaxDepthCm` affects material shading only.
-- In `HaiDao`, sea level is **−120 cm**, the ocean instance offset is **168 cm**, so logical water Z = **48 cm**.
-- A point can be above water while the terrain surface below it is submerged; these are separate outputs.
+`Stage` only records a pending snapshot. A failed or cancelled generation must not publish; the previous snapshot remains current. The version increments only on a successful publish.
 
-## 5. PCG Query Node
+### 2.3 Threading and lifetime
+
+- Generation and publishing happen during PCG execution on the game thread.
+- Queries are synchronous and main-thread.
+- The shared heightfield is immutable after publish, so readers do not need locks.
+- A new generation replaces the snapshot atomically at the registry boundary.
+- `Cleanup` invalidates the snapshot and broadcasts invalidation; existing consumers must handle the invalid state.
+
+## 3. Key Features
+
+### 3.1 PCG query node
 
 `UPCGTerrainQuerySettings` is a read-only PCG node.
 
@@ -127,9 +124,7 @@ Execution rules:
 - Never calls `GenerateC5`.
 - On missing/invalid data, validity flags are false and numeric outputs fall back to 0/NaN.
 
-See [04 · PCG Integration](04_PCGIntegration.md) for the real three-point results.
-
-## 6. Blueprint / Ocean Surface
+### 3.2 Blueprint / ocean access
 
 `AIslandOceanActor` is the only public Blueprint entry point for runtime water/terrain queries. It wraps the provider and exposes:
 
@@ -155,24 +150,29 @@ Events:
 
 Failure semantics are consistent: false or `NaN`, never a fabricated success. The actor has no per-frame tick; it repositions on registry events.
 
-## 7. Threading and Lifetime
+### 3.3 Water at the API boundary
 
-- Generation and publishing happen during PCG execution on the game thread.
-- Queries are synchronous and main-thread.
-- The shared heightfield is immutable after publish, so readers do not need locks.
-- A new generation replaces the snapshot atomically at the registry boundary.
-- `Cleanup` invalidates the snapshot and broadcasts invalidation; existing consumers must handle the invalid state.
+Water is defined relative to the terrain grid, not as an absolute world constant. The water formulas are owned by [05 · Ocean System](05_OceanSystem.md); this API document covers only how the resulting values are exposed.
 
-## 8. Related Files
+- `WaterLevelOffsetCm` is an **offset**, not an absolute Z.
+- `RenderOffsetCm` only shifts the rendered surface; it does not change logical water queries.
+- `MaxDepthCm` affects material shading only.
+- In `HaiDao`, sea level is **−120 cm**, the ocean instance offset is **168 cm**, so logical water Z = **48 cm**.
+- A point can be above water while the terrain surface below it is submerged; these are separate outputs.
 
-| File | Role |
-|---|---|
-| `Source/Voxellsles/Terrain/IslandTerrainData.cpp/.h` | Provider, registry, signature, dirty state |
-| `Source/Voxellsles/Terrain/PCGTerrainQuery.cpp/.h` | PCG query node |
-| `Source/Voxellsles/Terrain/Ocean/IslandOceanActor.cpp/.h` | Blueprint-facing wrapper |
-| `Docs/Interfaces/` (private working project) | Original interface notes; not included in the public repo |
+## 4. Validation
 
-## 9. Limitations
+- Outputs reflect the published snapshot only; no query triggers generation or returns data from a pending snapshot.
+- `TerrainValid` and `WaterValid` are false when their data is missing or invalid, and numeric outputs then fall back to `0`/`NaN`.
+- Out-of-bounds queries return `false` and invalid numeric outputs rather than clamping to the edge.
+- After `Cleanup`, queries return `false`/`0` rather than a plausible stale value.
+- Blueprint and ocean queries return `false` or `NaN` on failure, never a fabricated success.
+- The `Clean → Dirty → Clean` transition was verified in both editor and PIE during VOX-006/VOX-009.
+- [04 · PCG Integration](04_PCGIntegration.md) records the real three-point results for the query node.
+
+See [Validation Overview](../Testing/ValidationOverview.md) for the shared validation procedure and evidence.
+
+## 5. Limitations
 
 - Queries do not trigger generation; callers must ensure a snapshot exists.
 - After an editor restart, run `VoxelIsles.VOX006.Prepare` or regenerate the PCG volume.
@@ -181,3 +181,16 @@ Failure semantics are consistent: false or `NaN`, never a fabricated success. Th
 - `SetTerrainSourceComponent` clears the previous source and requires a resync.
 - The API is main-thread only; it is not designed for worker-thread terrain sampling.
 - There is no persistence layer; snapshots are runtime/editor-session state.
+
+## 6. References
+
+| File | Role |
+|---|---|
+| `Source/Voxellsles/Terrain/IslandTerrainData.cpp/.h` | Provider, registry, signature, dirty state |
+| `Source/Voxellsles/Terrain/PCGTerrainQuery.cpp/.h` | PCG query node |
+| `Source/Voxellsles/Terrain/Ocean/IslandOceanActor.cpp/.h` | Blueprint-facing wrapper |
+| `Docs/Interfaces/` (private working project) | Original interface notes; not included in the public repo |
+
+- [04 · PCG Integration](04_PCGIntegration.md)
+- [05 · Ocean System](05_OceanSystem.md)
+- [Validation Overview](../Testing/ValidationOverview.md)

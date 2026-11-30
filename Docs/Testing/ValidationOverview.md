@@ -4,9 +4,13 @@
 
 # Validation Overview
 
+## 1. Overview
+
 This page summarises what was verified, how it was verified, and what remains open. It is a condensed public record; the internal working project contains the full logs, CSV files, and capture sets.
 
-## 1. Test Matrix
+The scope is the VoxelIsles UE 5.8 plugin as exercised in the editor and in PIE: terrain generation, chunk mesh extraction, materials and parameter overrides, chunk lifecycle, the terrain registry and Blueprint API, PCG queries, and ocean parameter binding. Dedicated per-process VRAM, the post-A4 cleanup regression, and a standalone packaged build are outside what the available evidence can confirm; those items are listed in §5.
+
+Complete test matrix:
 
 | Area | Test | Result | Evidence |
 |---|---|---|---|
@@ -27,9 +31,58 @@ This page summarises what was verified, how it was verified, and what remains op
 | VRAM | Per-process dedicated VRAM | **UNKNOWN** | not measurable with available tooling |
 | Packaging | Standalone packaged build | Not performed | editor-only verification |
 
-## 2. C5 Parity
+## 2. Implementation
 
-The C++ implementation uses SplitMix64 + Catmull-Rom; the reference uses NumPy PCG64 + SciPy cubic splines. They are structurally equivalent but not bit-identical.
+### Test environment
+
+- UE 5.8 (tested with 5.8.4)
+- Visual Studio 2022 C++ toolchain
+- Windows, DX12
+
+### Reproduction steps
+
+1. Build `VoxellslesEditor` in Development Editor.
+2. Open `HaiDao`.
+3. Run `VoxelIsles.VOX006.Prepare` (or generate `PCGVolume1`).
+4. Confirm the log reports a published terrain version and `source=PCGVolume_1`.
+5. Run `VoxelIsles.VOX006.QueryGraph` and filter `LogVOX006Graph`.
+6. Expect three rows plus `VOX006 PCG PASS`.
+
+The public repository excludes the water material, so the ocean surface will show a missing-material fallback. Terrain and query validation do not depend on the water shader.
+
+### Measurement method
+
+C5 parity compares the project's C++ generator (SplitMix64 + Catmull-Rom) against a NumPy PCG64 + SciPy cubic-spline reference on a 512 × 512 grid at seed 24680. The two implementations are structurally equivalent but not bit-identical, so the comparison is reported as difference metrics and accepted on tolerance rather than byte equality.
+
+### Screenshot integrity
+
+Each published screenshot was captured from a real UE 5.8 editor session, visually inspected during this release pass, and hashed over the file bytes; the recorded value is the first eight hex digits of the SHA-256 digest. File name, resolution, and hash prefix are listed in §4.6. Known visual caveats: red PCG volume bounds in viewport shots, Chinese editor UI, and an unsaved indicator in some captures.
+
+## 3. Key Features
+
+What each test class establishes:
+
+| Area | What it proves |
+|---|---|
+| C5 parity | The C++ generator tracks the NumPy/SciPy reference within the accepted tolerance; byte-for-byte parity is not claimed. |
+| Determinism | Repeating a signature reproduces the same published output. |
+| Scale | Both 256 m and 512 m islands pass acceptance. |
+| Surface extraction | Hidden-face culling yields the expected chunk, quad, and triangle counts. |
+| Preview mesh | The preview is a single-surface, single-component mesh with no collision. |
+| Materials | All 11 terrain parameters apply. |
+| Overrides | All 15 parameter overrides take effect. |
+| Lifecycle | Chunk and collision release reduces the working set. |
+| Registry and Blueprint API | Publish, version, and dirty-state semantics plus the 26-row query work under real RHI in the editor. |
+| PCG query and ocean binding | The query reads the published snapshot, water level matches the ocean actor, and invalid samples return zeros with false flags. |
+| Ocean parameters | All nine parameters measurably change the rendered frame; this is parameter plumbing, not shader authorship. |
+
+Cleanup after the A4 regression, per-process VRAM, and packaged builds are not proven by this set and are carried in §5.
+
+## 4. Validation
+
+### 4.1 C5 parity
+
+Structurally equivalent, not bit-identical:
 
 | Metric | Value |
 |---|---:|
@@ -46,7 +99,7 @@ The C++ implementation uses SplitMix64 + Catmull-Rom; the reference uses NumPy P
 
 The difference was reviewed and accepted on 2026-11-27. The project does not claim byte-for-byte parity.
 
-## 3. Registry and Blueprint Regression (VOX-009)
+### 4.2 Registry and Blueprint regression (VOX-009)
 
 VOX-009 re-ran the system in the real editor with RHI/PIE, not a null-RHI structural test.
 
@@ -65,7 +118,7 @@ Caveats recorded by that run:
 - Per-process dedicated VRAM was not measurable.
 - The screenshots from that run were not visually confirmed by the previous agent; the current showcase set was visually inspected during this release pass.
 
-## 4. PCG Three-Point Query
+### 4.3 PCG three-point query
 
 Command:
 
@@ -92,7 +145,7 @@ This validates:
 
 The graph itself is `Create Points → Terrain Query → Output`; the `Input` node is present but unconnected.
 
-## 5. Ocean Parameters (VOX-008)
+### 4.4 Ocean parameters (VOX-008)
 
 Nine material parameters produced measurable A/B changes. Strongest effects:
 
@@ -110,9 +163,9 @@ Nine material parameters produced measurable A/B changes. Strongest effects:
 
 This verifies parameter application, not shader authorship. The shader is a third-party dependency and is excluded from the repository.
 
-Performance snapshot: 1 actor, 1 mesh, 1 material instance, `GenerateC5` delta 0, working set 5.260 GiB, private 7.764 GiB, GPU 6.16 ms, texture 1,360 MB, RHI budget 6,469 MB.
+Performance snapshot for this run: 1 actor, 1 mesh, 1 material instance, `GenerateC5` delta 0, working set 5.260 GiB, private 7.764 GiB, GPU 6.16 ms, texture 1,360 MB, RHI budget 6,469 MB.
 
-## 6. Performance Snapshot
+### 4.5 Performance snapshot
 
 | Metric | Value |
 |---|---:|
@@ -125,7 +178,7 @@ Performance snapshot: 1 actor, 1 mesh, 1 material instance, `GenerateC5` delta 0
 
 Single-machine measurements; not a platform benchmark.
 
-## 7. Screenshot Integrity
+### 4.6 Screenshot integrity
 
 The four public screenshots were captured from a real UE 5.8 editor session and visually inspected.
 
@@ -138,26 +191,9 @@ The four public screenshots were captured from a real UE 5.8 editor session and 
 
 Known visual caveats: red PCG volume bounds in viewport shots, Chinese editor UI, and an unsaved indicator in some captures.
 
-## 8. Reproduction
+## 5. Limitations
 
-### Prerequisites
-
-- UE 5.8 (tested with 5.8.4)
-- Visual Studio 2022 C++ toolchain
-- Windows, DX12
-
-### Steps
-
-1. Build `VoxellslesEditor` in Development Editor.
-2. Open `HaiDao`.
-3. Run `VoxelIsles.VOX006.Prepare` (or generate `PCGVolume1`).
-4. Confirm the log reports a published terrain version and `source=PCGVolume_1`.
-5. Run `VoxelIsles.VOX006.QueryGraph` and filter `LogVOX006Graph`.
-6. Expect three rows plus `VOX006 PCG PASS`.
-
-The public repository excludes the water material, so the ocean surface will show a missing-material fallback. Terrain and query validation do not depend on the water shader.
-
-## 9. Open Items
+### Open items
 
 | Item | Status | Why it matters |
 |---|---|---|
@@ -169,9 +205,29 @@ The public repository excludes the water material, so the ocean surface will sho
 | Packaged build | Not performed | Verification is editor/PIE based |
 | C5 reference external origin | Undocumented | Local reference data is not published |
 
-## 10. Reporting Policy
+### Known gaps
+
+- **Cleanup (A4):** VOX-010 A4 was not rerun, so cleanup/unload behaviour after that point is UNKNOWN.
+- **Per-process VRAM:** dedicated VRAM could not be isolated with the available tooling; only aggregate figures are reported.
+- **Packaged build:** no standalone packaged build was tested; all verification is editor/PIE based.
+- **CI:** the recorded verification is manual editor/PIE runs; no CI-produced evidence is included in this record.
+- **Water shader:** the third-party shader is excluded from the public repository and is not validated as project code.
+
+### Reporting policy
 
 - A feature is marked PASS only when a real run produced a log or screenshot.
 - Structural Blueprint validation from a null-RHI run is not treated as gameplay proof; VOX-009 replaced it with a real-RHI regression.
 - Unknown items are listed as UNKNOWN, not inferred from adjacent passes.
 - Third-party shader behaviour is separated from project-owned parameter plumbing.
+
+## 6. References
+
+- [Docs Home](../README.md)
+- [System Architecture](../Architecture/SystemArchitecture.md)
+- [Terrain Generation](../Modules/01_TerrainGeneration.md)
+- [Chunk Mesh](../Modules/02_ChunkMesh.md)
+- [Terrain Data API](../Modules/03_TerrainDataAPI.md)
+- [PCG Integration](../Modules/04_PCGIntegration.md)
+- [Ocean System](../Modules/05_OceanSystem.md)
+- [Showcase](../Showcase/README.md)
+- Internal work items cited above: VOX-003, VOX-004, VOX-006, VOX-008, VOX-009, VOX-010, MP-002.

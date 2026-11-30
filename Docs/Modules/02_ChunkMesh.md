@@ -4,15 +4,13 @@
 
 # 02 · Chunk Mesh
 
-The chunk mesh system turns the integer heightfield into renderable voxel geometry. It uses **hidden-face extraction**: a face is emitted only when the neighbouring voxel is empty. The result is split into 32 × 32-block chunks, each backed by a `ProceduralMeshComponent` with separate material sections for grass/dirt and sand.
-
 ![Voxel chunk close-up](../Showcase/Screenshots/ChunkMesh/103_ChunkMesh.png)
 
 *Close-up of the generated surface. The stepped silhouette is the voxel column structure; grass, dirt, and sand bands come from two material sections.*
 
-## 1. Input Data
+## 1. Overview
 
-The mesher consumes the output of C5 surface extraction:
+The chunk mesh system turns the integer heightfield into renderable voxel geometry using **hidden-face extraction**: a face is emitted only when the neighbouring voxel is empty. The mesher consumes the output of C5 surface extraction:
 
 - Each land column stores a contiguous vertical run of solid voxels `[Kmin, A)`.
 - `Kmin` is derived from the column height and its lowest 4-neighbour height.
@@ -22,17 +20,7 @@ The mesher consumes the output of C5 surface extraction:
 
 This representation avoids storing a full 3D voxel grid: only the visible surface shell and the blocks needed to close side faces are generated.
 
-## 2. Chunk Partitioning
-
-| Setting | Default |
-|---|---:|
-| Block size | 100 cm |
-| Chunk size | 32 blocks (32 m) |
-| Grid size | 512 × 512 blocks |
-| Potential chunk grid | 16 × 16 |
-| Non-empty chunks (default island) | **161** |
-
-The 512 m island does not fill the full 16 × 16 grid; only chunks intersecting land receive geometry. Each chunk owns:
+The island covers a 512 × 512-block grid at 100 cm per block, split into 32-block chunks on a potential 16 × 16 chunk grid. The 512 m island does not fill the full 16 × 16 grid; only chunks intersecting land receive geometry — **161** non-empty chunks for the default island. Each chunk owns:
 
 - one `ProceduralMeshComponent`,
 - a vertex/index buffer for the visible quads,
@@ -40,7 +28,7 @@ The 512 m island does not fill the full 16 × 16 grid; only chunks intersecting 
 - optional collision,
 - a bounds/origin used for placement and release.
 
-## 3. Hidden-Face Extraction
+## 2. Implementation
 
 For every solid voxel, the mesher checks the six axis-aligned neighbours:
 
@@ -48,9 +36,7 @@ For every solid voxel, the mesher checks the six axis-aligned neighbours:
 - If the neighbour is empty (or outside the terrain), the face is emitted.
 - Faces on chunk borders query the neighbouring column data, so chunk seams do not produce internal walls.
 
-Only the outer shell is tessellated. This is what keeps the default island at **347,358 quads / 694,716 triangles** instead of a full cube per voxel.
-
-The extraction rule from the heightfield also removes most buried columns up front:
+Only the outer shell is tessellated. The extraction rule from the heightfield also removes most buried columns up front:
 
 ```
 A    = max(0, H)
@@ -59,8 +45,6 @@ Kmin = max(0, min(A - 1, M))
 ```
 
 A column emits at least one surface block but stops at the lowest neighbouring surface, so the sides of a column are only as tall as the exposed step.
-
-## 4. Mesh Construction
 
 `BuildIslandChunks(...)` performs:
 
@@ -71,25 +55,15 @@ A column emits at least one surface block but stops at the lowest neighbouring s
 5. Optionally build collision (`bGenerateCollision`, default true).
 6. Register the component in `UIslandManagedChunkList` for lifecycle management.
 
-The two material instances (`MI_Block_GrassDirt`, `MI_Block_Sand`) are shared across all chunks; the mesher does not create a material per chunk.
+In preview mode (`bPreviewMode`), the system skips chunking and builds a single heightmap surface mesh: one component, no collision. Preview mode is intended for fast iteration on the island shape; it does not represent the final hidden-face geometry and is not used for gameplay collision.
 
-## 5. Preview Mode
+## 3. Key Features
 
-When `bPreviewMode` is enabled, the system skips chunking and builds a single heightmap surface mesh:
+**Hidden-face culling.** Skipping solid-to-solid faces and tessellating only the outer shell keeps the default island at **347,358 quads / 694,716 triangles** instead of a full cube per voxel.
 
-| Metric | Preview |
-|---|---:|
-| Triangles | 131,072 |
-| Components | 1 |
-| Collision | none |
+**Shared materials.** The two material instances (`MI_Block_GrassDirt`, `MI_Block_Sand`) are shared across all chunks; the mesher does not create a material per chunk.
 
-Preview mode is intended for fast iteration on the island shape. It does not represent the final hidden-face geometry and is not used for gameplay collision.
-
-## 6. Lifecycle and Memory
-
-`UIslandManagedChunkList` owns the generated components.
-
-`Release`:
+**Chunk ownership and release.** `UIslandManagedChunkList` owns the generated components. `Release`:
 
 - clears mesh sections,
 - clears collision,
@@ -100,11 +74,17 @@ This explicit teardown was added because the earlier lifecycle leaked mesh/colli
 
 Chunks are regenerated when the terrain signature changes or when the PCG graph is regenerated. The registry publishes a new snapshot only after generation succeeds; a failed regeneration leaves the previous snapshot intact.
 
-## 7. Performance Snapshot
+## 4. Validation
+
+The figures come from the project's acceptance runs on one machine. They are not a platform benchmark.
 
 | Metric | Value |
 |---|---:|
-| Chunks | 161 |
+| Block size | 100 cm |
+| Chunk size | 32 blocks (32 m) |
+| Grid size | 512 × 512 blocks |
+| Potential chunk grid | 16 × 16 |
+| Non-empty chunks (default island) | 161 |
 | Quads | 347,358 |
 | Triangles | 694,716 |
 | Heightfield | ≈0.17 s |
@@ -112,10 +92,19 @@ Chunks are regenerated when the terrain signature changes or when the PCG graph 
 | First full generation | ≈2.98 s |
 | Warm generation | ≈1.86 s |
 | PIE frame rate (test scene) | 60 FPS at 1860 × 1228 |
+| Preview triangles | 131,072 |
+| Preview components | 1 |
+| Preview collision | none |
 
-These figures come from the project's acceptance runs on one machine. They are not a platform benchmark.
+## 5. Limitations
 
-## 8. Related Files
+- Chunks are built synchronously during PCG generation; there is no background streaming or async build.
+- The mesher targets the surface shell only. Caves, overhangs, and fully underground volumes are not represented by the C5 heightfield.
+- Collision is per-chunk and can be disabled; there is no LOD/collision simplification.
+- The public repository does not include the 12-triangle imported cube variant; it uses the project-generated cube and the chunk mesh path.
+- The chunk count depends on island shape; 161 is the measured count for the default seed, not a fixed cap.
+
+## 6. References
 
 | File | Role |
 |---|---|
@@ -125,11 +114,3 @@ These figures come from the project's acceptance runs on one machine. They are n
 | `Content/VoxelIsles/Core/Meshes/SM_Block_Cube.uasset` | Cube mesh used by the material/debug workflow |
 | `Content/VoxelIsles/Materials/MI_Block_GrassDirt.uasset` | Shared grass/dirt material |
 | `Content/VoxelIsles/Materials/MI_Block_Sand.uasset` | Shared sand material |
-
-## 9. Limitations
-
-- Chunks are built synchronously during PCG generation; there is no background streaming or async build.
-- The mesher targets the surface shell only. Caves, overhangs, and fully underground volumes are not represented by the C5 heightfield.
-- Collision is per-chunk and can be disabled; there is no LOD/collision simplification.
-- The public repository does not include the 12-triangle imported cube variant; it uses the project-generated cube and the chunk mesh path.
-- The chunk count depends on island shape; 161 is the measured count for the default seed, not a fixed cap.

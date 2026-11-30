@@ -4,17 +4,13 @@
 
 # 04 · PCG 集成
 
-VOX-006 通过自定义的 **Terrain Query** 节点将地形数据注册表连接到 PCG 框架。该节点读取最新的已发布地形快照，并将地形、海岸和水体属性写入输入点云。
+VOX-006 通过自定义的 **Terrain Query** 节点将地形数据注册表连接到 PCG 框架。该节点读取最新的已发布地形快照，并将地形、海岸和水体属性写入点云。查询与生成相互独立：`PCG_Island` 运行 `C5IslandGenerator` 并发布地形，而 `PCG_VOX006_Query` 仅读取已发布快照。查询图不包含生成器节点，无法创建地形；若不存在快照，它会报告无效数据。
 
 ![VOX-006 PCG 查询图](../Showcase/Screenshots/PCG/104_PCGGraph.png)
 
 *`PCG VOX006 Query` 图的实际编写形态：Create Points → Terrain Query → Output。Input 节点存在但未连接。*
 
-![三点查询结果](../Showcase/Screenshots/PCG/105_PCGQueryResults.png)
-
-*执行 `VoxelIsles.VOX006.QueryGraph` 后真实编辑器的 Output Log：三个测试点以及 `VOX006 PCG PASS`。*
-
-## 1. 图结构
+## 1. 概述
 
 该图有意保持最小化：
 
@@ -29,9 +25,7 @@ VOX-006 通过自定义的 **Terrain Query** 节点将地形数据注册表连�
 - **Terrain Query** 为每个点查询注册表。
 - **Output** 输出带有附加属性的结果点云。
 
-展示验证命令针对该设置断言了三个主要测试点。其余已配置条目在本文档中并未逐一声称已验证。
-
-## 2. Terrain Query 节点
+## 2. 核心实现
 
 `UPCGTerrainQuerySettings` 是一个只读消费者。它绝不触发 C5 生成。
 
@@ -46,7 +40,20 @@ VOX-006 通过自定义的 **Terrain Query** 节点将地形数据注册表连�
 
 `TerrainSourceComponent` 和 `TerrainSourceVolume` 互斥。
 
-### 2.2 输出
+### 2.2 有效性语义
+
+两个独立的有效性标志防止消费者将缺失数据当作真实数据：
+
+- **`TerrainValid`** — 点位于网格内，且已发布快照。
+- **`WaterValid`** — 已绑定海洋源，且其水体数据有效。
+
+当任一为 false 时：
+
+- 数值输出回退为 0（或在适用处为 `NaN`），
+- 淹没标志为 false，
+- 不返回过期或边缘钳制值。
+
+## 3. 主要功能
 
 | 属性 | 含义 | 单位 |
 |---|---|---|
@@ -66,22 +73,9 @@ VOX-006 通过自定义的 **Terrain Query** 节点将地形数据注册表连�
 
 尽管旧版引脚标签可能读作米，`Height` 的单位是厘米。`DistanceToCoast` 的单位是单元，而非厘米。
 
-## 3. 有效性语义
+点淹没与表面淹没相互独立：水面以上的点仍可能位于被淹没的地形之上。有效点从同一快照取得全部属性；无效点返回零值和 false 标志，而非看似合理的高度。
 
-两个独立的有效性标志防止消费者将缺失数据当作真实数据：
-
-- **`TerrainValid`** — 点位于网格内，且已发布快照。
-- **`WaterValid`** — 已绑定海洋源，且其水体数据有效。
-
-当任一为 false 时：
-
-- 数值输出回退为 0（或在适用处为 `NaN`），
-- 淹没标志为 false，
-- 不返回过期或边缘钳制值。
-
-这正是第三个测试点报告零值而非看似合理地形高度的原因。
-
-## 4. 三个测试点
+## 4. 测试与验证
 
 编辑器中使用的命令：
 
@@ -89,43 +83,33 @@ VOX-006 通过自定义的 **Terrain Query** 节点将地形数据注册表连�
 VoxelIsles.VOX006.QueryGraph /Game/HaiDao/Map/HaiDao.HaiDao:PersistentLevel.VOX006Ocean
 ```
 
-观察到的输出（2026-11-30，全新编辑器会话，地形版本 1）：
+全新编辑器会话，地形版本 1：
 
-| # | X | Y | Z | 版本 | TerrainValid | WaterValid | 水位 | 深度 | 点淹没 | 表面淹没 |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0 | −25550 | −25550 | 47 | 1 | 1 | 1 | 48 | 1768 | 1 | 1 |
-| 1 | −25550 | −25550 | 49 | 1 | 1 | 1 | 48 | 1768 | 0 | 1 |
-| 2 | −25700 | −25550 | 47 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+- **点 0** — Z 47，水位 48，深度 1768；该点和地形表面均被淹没。
+- **点 1** — Z 49，水位 48，深度 1768；点未被淹没，地形表面被淹没。
+- **点 2** — Z 47，位于有效采样区域之外；两个有效性标志均为 0，所有数值均为 0。
 
 最后一行：`VOX006 PCG PASS`。
 
-### 解读
-
-- **点 0** 位于水面以下 1 cm（Z 47 < 48）。该点和地形表面均被淹没。`WaterDepth=1768 cm` 是该 XY 处从水面到地形的深度。
-- **点 1** 位于水面以上 1 cm（Z 49 > 48），因此 `IsPointSubmerged=0`。其下方地形仍低于水面，因此 `IsTerrainSurfaceSubmerged=1`。这是该节点暴露的关键区别。
-- **点 2** 位于地形/有效采样区域之外。两个有效性标志均为 0，所有数值均回退为 0。这检验了文档所述的失败路径。
-
 `Version=1` 反映刚准备好的编辑器会话。VOX-009 在反复重新生成后报告版本 11；版本取决于状态，而属性语义不变。
 
-### 为什么这验证了集成
+![三点查询结果](../Showcase/Screenshots/PCG/105_PCGQueryResults.png)
 
-该测试同时证明：
+*执行 `VoxelIsles.VOX006.QueryGraph` 后真实编辑器的 Output Log：三个测试点以及 `VOX006 PCG PASS`。*
 
-1. PCG 节点读取的与海洋 Actor 使用的是同一份快照（`Level=48` 与 Actor 的水位 Z 一致）。
-2. 有效性标志能区分真实采样与越界采样。
-3. 点淹没与表面淹没是独立输出。
-4. 图以确定性的 PASS 标记完成，而不依赖视觉检查。
+完整查询表见 [Validation Overview](../Testing/ValidationOverview.zh-CN.md)。
 
-## 5. 与生成图的关系
+## 5. 已知限制
 
-`PCG_Island`（PCGVolume 图）与 `PCG_VOX006_Query` 是分开的：
+- 该节点在主线程运行且只读。
+- 它无法生成地形或修复缺失的快照。
+- 编辑器重启后，在查询前运行 `VoxelIsles.VOX006.Prepare`。
+- 当前图中 `Input` 节点有意不连接；不要假设存在由输入驱动的点云路径。
+- `TargetVolumeName` 是旧版；非 `None` 值会被视为错误。
+- `DistanceToCoast` 以网格单元为单位，`Height` 以厘米为单位。
+- 展示命令仅断言三个主要点；七个已配置数组条目并未在本文中全部独立验证。
 
-- `PCG_Island` 运行 `C5IslandGenerator` 并发布地形。
-- `PCG_VOX006_Query` 仅**读取**已发布快照。
-
-查询图不包含生成器节点，无法创建地形。若不存在快照，它会报告无效数据。
-
-## 6. 相关文件
+## 6. 参考
 
 | 文件 | 职责 |
 |---|---|
@@ -135,12 +119,4 @@ VoxelIsles.VOX006.QueryGraph /Game/HaiDao/Map/HaiDao.HaiDao:PersistentLevel.VOX0
 | `Content/VoxelIsles/PCG/PCG_Island.uasset` | 生成图 |
 | `Content/VoxelIsles/Tests/VOX007/BP_VOX007Probe.uasset` | 用于 26 行回归的蓝图探针 |
 
-## 7. 已知限制
-
-- 该节点在主线程运行且只读。
-- 它无法生成地形或修复缺失的快照。
-- 编辑器重启后，在查询前运行 `VoxelIsles.VOX006.Prepare`。
-- 当前图中 `Input` 节点有意不连接；不要假设存在由输入驱动的点云路径。
-- `TargetVolumeName` 是旧版；非 `None` 值会被视为错误。
-- `DistanceToCoast` 以网格单元为单位，`Height` 以厘米为单位。
-- 展示命令仅断言三个主要点；七个已配置数组条目并未在本文中全部独立验证。
+相关文档：[Validation Overview](../Testing/ValidationOverview.zh-CN.md) · [地形生成](01_TerrainGeneration.zh-CN.md) · [地形数据 API](03_TerrainDataAPI.zh-CN.md) · [海洋系统](05_OceanSystem.zh-CN.md)
