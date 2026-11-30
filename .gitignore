@@ -1,0 +1,47 @@
+# Unreal Engine generated / build output
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+
+# IDE / local tooling
+.vs/
+.vscode/
+.idea/
+*.user
+*.userprefs
+.code-workspace
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Excluded third-party content (kept out of the public repository)
+Content/Mineprep/
+Content/HaiDao/MI_HaiDao_Water.uasset
+Content/_GENERATED/
+Content/VoxelIsles/Core/Meshes/SM_Block_Cube_12T.FBX
+
+# Internal development evidence / archives
+Docs/DevAssets/
+Docs/Reference/
+Backups/
+*.zip
+*.7z
+*.tar
+*.tar.gz
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
