@@ -178,7 +178,7 @@ See [ValidationOverview.md](Docs/Testing/ValidationOverview.md) for the full mat
 3. Terrain queries are valid only after a snapshot is published (version ≥ 1).
 4. Run `VoxelIsles.VOX006.QueryGraph` to execute the three-point validation; filter the Output Log by `LogVOX006Graph`.
 
-> **Missing water material:** the public repository excludes `Content/Mineprep/` and `MI_HaiDao_Water`. The ocean actor hides itself while its `WaterMaterial` is unset (`IsOceanValid` requires a material instance). Assign a project-owned water material in the actor's Details panel to restore the surface. Terrain generation, chunk meshes, the registry, and the PCG query node remain usable without it.
+> **Missing water material:** the public repository excludes `Content/Mineprep/` and `MI_HaiDao_Water`. The ocean actor hides itself while its `WaterMaterial` is unset (`IsOceanValid` requires a material instance). Assign a project-owned water material in the actor's Details panel to restore the surface. Terrain generation, chunk meshes, the registry, and the PCG query node remain usable without it. For a step-by-step local setup, see the [Ocean Material Setup Guide (简体中文)](Docs/Guides/OceanMaterialSetup_zh-CN.md).
 
 ## Known Limitations
 
@@ -209,6 +209,10 @@ See [ValidationOverview.md](Docs/Testing/ValidationOverview.md) for the full mat
 | [Validation Overview](Docs/Testing/ValidationOverview.md) | Test matrix, evidence, and open items |
 | [Showcase](Docs/Showcase/README.md) | Screenshot set and capture notes |
 | [Third-Party Notices](THIRD_PARTY_NOTICES.md) | External dependencies and licensing caveats |
+
+### 简体中文文档
+
+- [海洋材质配置指南（简体中文）](Docs/Guides/OceanMaterialSetup_zh-CN.md) — 获取 Unreal-Mineprep v0.7-pre1、安装到现有工程、创建材质实例并指定给海洋 Actor；同时说明不安装 Mineprep 的替代方案与授权限制。
 
 ---
 

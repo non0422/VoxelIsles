@@ -12,6 +12,11 @@ This directory contains the technical documentation for the public VoxelIsles po
 6. **[05 · Ocean System](Modules/05_OceanSystem.md)** — ocean actor, water-level math, and external material dependency.
 7. **[Validation Overview](Testing/ValidationOverview.md)** — what was verified, how, and what remains open.
 8. **[Showcase](Showcase/README.md)** — screenshot set and capture notes.
+9. **[海洋材质配置指南（简体中文）](Guides/OceanMaterialSetup_zh-CN.md)** — local Mineprep setup, material-instance recovery, and license limits.
+
+## 中文指南
+
+- **[海洋材质配置指南（简体中文）](Guides/OceanMaterialSetup_zh-CN.md)** — 说明如何获取 Unreal-Mineprep v0.7-pre1、以 `existing` 模式安装、创建自己的水材质实例并指定给 `AIslandOceanActor`；包含不安装 Mineprep 时的替代方案和版权限制。
 
 ## Module Map
 
