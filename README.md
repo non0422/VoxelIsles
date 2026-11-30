@@ -12,8 +12,6 @@ C++ · PCG · Procedural Terrain · Hidden-Face Chunk Meshes · Runtime Terrain 
 
 </div>
 
-![VoxelIsles island overview](Docs/Showcase/Screenshots/Overview/101_IslandOverview.png)
-
 > A portfolio snapshot of a UE 5.8 technical-art / gameplay-systems project. The repository contains the self-developed C++ systems, PCG graphs, terrain assets, and validation evidence. Third-party water assets are **not** included; see [Assets & Credits](#assets--credits).
 
 ## Project Overview
@@ -69,13 +67,9 @@ The project was built as a technical deep-dive into the boundary between **proce
   <img src="Docs/Showcase/Screenshots/PCG/105_PCGQueryResults.png" width="49%" alt="Three-point PCG query results" />
 </p>
 
-The ocean screenshot is kept in the documentation set to show the actor/parameter workflow, but the water shader itself is **not** part of this repository:
+Screenshots that showed the locally evaluated Mineprep-derived water material have been removed from the public showcase because its redistribution terms are unresolved. The C++ ocean module and its technical documentation remain; see [05 · Ocean System](Docs/Modules/05_OceanSystem.md) and the [Ocean Material Setup Guide](Docs/Guides/OceanMaterialSetup.md).
 
-<p align="center">
-  <img src="Docs/Showcase/Screenshots/Ocean/106_OceanSystem.png" width="70%" alt="Ocean actor and water parameters" />
-</p>
-
-All screenshots were captured from a real UE 5.8 editor session. See [Docs/Showcase](Docs/Showcase/README.md) for the full set and capture notes.
+All remaining screenshots were captured from a real UE 5.8 editor session. See [Docs/Showcase](Docs/Showcase/README.md) for the current set and capture notes.
 
 ## System Architecture
 
@@ -126,7 +120,7 @@ Read the full breakdown in [SystemArchitecture.md](Docs/Architecture/SystemArchi
 
 - **Unreal Engine 5.8** content referenced by the level (sky sphere, sky material, cloud material, basic plane). Engine files are not redistributed.
 - **Unreal-Mineprep `v0.7-pre1`** — a third-party water material used during local validation. The 23 upstream assets and the derived `MI_HaiDao_Water` are **not** included in this repository. The water shader is not claimed as self-developed work.
-- The ocean screenshots show the local evaluation material. They document the actor/parameter system, not a redistributed shader.
+- The overview and ocean screenshots that showed the local evaluation material have been removed from the public showcase; the remaining images do not contain it.
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for commit hash, modification notes, and unresolved licensing details.
 

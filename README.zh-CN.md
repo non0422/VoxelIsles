@@ -12,8 +12,6 @@ C++ · PCG · 程序化地形 · 隐藏面区块网格 · 运行时地形查询
 
 </div>
 
-![VoxelIsles 海岛总览](Docs/Showcase/Screenshots/Overview/101_IslandOverview.png)
-
 > 这是一个 UE 5.8 技术美术 / 玩法系统项目的作品集快照。仓库包含自主研发的 C++ 系统、PCG 图表、地形资产以及验证证据。第三方水体资产**不**包含在内；参见 [资产与致谢](#资产与致谢)。
 
 ## 项目概述
@@ -69,13 +67,9 @@ VoxelIsles 是一座程序化体素海岛，其核心是一个确定性的 C5 �
   <img src="Docs/Showcase/Screenshots/PCG/105_PCGQueryResults.png" width="49%" alt="三点 PCG 查询结果" />
 </p>
 
-海洋截图保留在文档集中，用于展示 Actor/参数工作流，但水体着色器本身**不**属于本仓库：
+展示本地评估用 Mineprep 派生素材的截图已从公开展示中移除，因为其再分发条款尚未明确。C++ 海洋模块及其技术文档仍然保留；参见 [05 · 海洋系统](Docs/Modules/05_OceanSystem.zh-CN.md) 与 [海洋材质配置指南](Docs/Guides/OceanMaterialSetup.zh-CN.md)。
 
-<p align="center">
-  <img src="Docs/Showcase/Screenshots/Ocean/106_OceanSystem.png" width="70%" alt="海洋 Actor 与水体参数" />
-</p>
-
-所有截图均截取自真实的 UE 5.8 编辑器会话。完整截图集与截取说明见 [Docs/Showcase](Docs/Showcase/README.zh-CN.md)。
+其余截图均截取自真实的 UE 5.8 编辑器会话。当前截图集与截取说明见 [Docs/Showcase](Docs/Showcase/README.zh-CN.md)。
 
 ## 系统架构
 
@@ -126,7 +120,7 @@ flowchart LR
 
 - **Unreal Engine 5.8** 内容，由关卡引用（天空球、天空材质、云材质、基础平面）。引擎文件不再分发。
 - **Unreal-Mineprep `v0.7-pre1`** — 本地验证期间使用的一款第三方水体材质。23 个上游资产及派生出的 `MI_HaiDao_Water` **不**包含在本仓库中。该水体着色器不被声称为自主研发成果。
-- 海洋截图展示的是本地评估用材质。它们记录的是 Actor/参数系统，而非被再分发的着色器。
+- 展示本地评估用材质的早期总览与海洋截图已从公开展示中移除；其余图像均不包含该材质。
 
 提交哈希、修改说明及未解决的授权细节见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.zh-CN.md)。
 

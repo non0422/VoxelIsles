@@ -127,16 +127,14 @@ VoxelIsles.VOX006.QueryGraph /Game/HaiDao/Map/HaiDao.HaiDao:PersistentLevel.VOX0
 
 ## 7. 截图完整性
 
-六张公开截图截取自真实的 UE 5.8 编辑器会话，并经过视觉检查。
+四张公开截图截取自真实的 UE 5.8 编辑器会话，并经过视觉检查。
 
 | 文件 | 分辨率 | SHA-256 前缀 |
 |---|---|---|
-| `101_IslandOverview.png` | 2578×1458 | `67C903D0` |
 | `102_TerrainGeneration.png` | 2578×1458 | `137A6B28` |
 | `103_ChunkMesh.png` | 2578×1458 | `B041B083` |
 | `104_PCGGraph.png` | 1474×1026 | `49405424` |
-| `105_PCGQueryResults.png` | 2578×1458 | `0A7E2398` |
-| `106_OceanSystem.png` | 2578×1458 | `D1C7D0AA` |
+| `105_PCGQueryResults.png` | 2000×364 | `95AC7B92` |
 
 已知视觉注意事项：视口截图中的红色 PCG 体积边界、中文编辑器 UI，以及部分截图中的未保存指示。
 

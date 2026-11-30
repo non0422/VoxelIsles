@@ -6,13 +6,9 @@
 
 海洋系统是一个自定义 C++ Actor，它将一个大型水面放置在地形的水位处，并向蓝图和 PCG 暴露水体查询。它有意与地形生成器分离：海洋读取已发布的地形快照，绝不生成地形。
 
-![海洋 Actor 与水体参数](../Showcase/Screenshots/Ocean/106_OceanSystem.png)
+> **依赖说明：** 开发期间使用的水体**材质/着色器**是本地评估的第三方 Unreal-Mineprep 资源。它**不**包含在本仓库中，也不被声称为自主研发成果。由于上游再分发条款尚未明确，展示该材质的截图已从公开展示中移除。只有 C++ Actor、参数管路、水体数学和查询 API 属于 VoxelIsles 的一部分。
 
-*已选中 `VOX006 Ocean Surface`。Details 面板显示 Water 区域，其中 `Water Level Offset Cm = 168`、水色以及材质实例引用。*
-
-> **依赖说明：** 本截图中显示的水体**材质/着色器**是本地评估的第三方 Unreal-Mineprep 资源。它**不**包含在本仓库中，也不被声称为自主研发成果。只有 C++ Actor、参数管路、水体数学和查询 API 属于 VoxelIsles 的一部分。
-
-> **中文说明：** 截图中的水面 Shader 来自本地评估的第三方 Unreal-Mineprep 资源，**不包含**在本仓库中，也不属于 VoxelIsles 自主研发内容。若需在本地恢复水面显示，请阅读 **[海洋材质配置指南（简体中文）](../Guides/OceanMaterialSetup.zh-CN.md)**：其中说明 Mineprep v0.7-pre1 的下载/安装、如何创建自己的材质实例并指定给 `WaterMaterial`，以及不安装 Mineprep 时的替代方案。该指南不授予任何再分发权。
+> **中文说明：** 若需在本地恢复水面显示，请阅读 **[海洋材质配置指南（简体中文）](../Guides/OceanMaterialSetup.zh-CN.md)**（[English](../Guides/OceanMaterialSetup.md)）：其中说明 Mineprep v0.7-pre1 的下载/安装、如何创建自己的材质实例并指定给 `WaterMaterial`，以及不安装 Mineprep 时的替代方案。该指南不授予任何再分发权。
 
 ## 1. Actor 角色
 

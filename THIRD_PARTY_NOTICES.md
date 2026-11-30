@@ -99,7 +99,7 @@ No written permission confirming redistribution of the full asset set was found.
 
 ### 3.4 Screenshots
 
-The ocean screenshots in `Docs/Showcase/Screenshots/Ocean/` were captured in a local editor session that used the Mineprep-derived water material. They document the **actor and parameter workflow**, not a redistributed shader. If the upstream terms are clarified, this notice should be updated; otherwise the screenshots should be replaced with an original water material before commercial or promotional reuse.
+The overview and ocean screenshots that showed the Mineprep-derived water material have been **removed** from the public showcase because the upstream redistribution terms are unresolved. No Mineprep-derived visual is displayed in the current screenshot set. The remaining screenshots — terrain generation, chunk mesh, PCG graph, and query log — do not include the water material. The C++ ocean module documentation remains. A new ocean screenshot may be added only after permission is confirmed or an original water material is in use.
 
 ### 3.5 中文摘要
 

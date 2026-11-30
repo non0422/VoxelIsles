@@ -6,11 +6,7 @@
 
 The ocean system is a custom C++ actor that positions a large water plane at the terrain's water level and exposes water queries to Blueprint and PCG. It is deliberately separate from the terrain generator: the ocean reads the published terrain snapshot and never generates terrain.
 
-![Ocean actor and water parameters](../Showcase/Screenshots/Ocean/106_OceanSystem.png)
-
-*`VOX006 Ocean Surface` selected. The Details panel shows the Water section with `Water Level Offset Cm = 168`, water colour, and the material instance reference.*
-
-> **Dependency notice:** the water **material/shader** shown in this screenshot is a locally evaluated third-party Unreal-Mineprep asset. It is **not** included in this repository and is not claimed as self-developed work. Only the C++ actor, parameter plumbing, water math, and query API are part of VoxelIsles.
+> **Dependency notice:** during development the water **material/shader** was a locally evaluated third-party Unreal-Mineprep asset. It is **not** included in this repository and is not claimed as self-developed work. The screenshot that showed it has been removed from the public showcase because the upstream redistribution terms are unresolved. Only the C++ actor, parameter plumbing, water math, and query API are part of VoxelIsles.
 
 > **Setup note:** To restore the surface locally, follow the **[Ocean Material Setup Guide](../Guides/OceanMaterialSetup.md)** ([简体中文版](../Guides/OceanMaterialSetup.zh-CN.md)). It covers downloading and installing Mineprep v0.7-pre1, creating your own material instance for `WaterMaterial`, and the fallback when Mineprep is not installed. The guide grants no redistribution rights.
 

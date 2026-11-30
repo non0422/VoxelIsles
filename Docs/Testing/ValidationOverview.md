@@ -127,16 +127,14 @@ Single-machine measurements; not a platform benchmark.
 
 ## 7. Screenshot Integrity
 
-The six public screenshots were captured from a real UE 5.8 editor session and visually inspected.
+The four public screenshots were captured from a real UE 5.8 editor session and visually inspected.
 
 | File | Resolution | SHA-256 prefix |
 |---|---|---|
-| `101_IslandOverview.png` | 2578×1458 | `67C903D0` |
 | `102_TerrainGeneration.png` | 2578×1458 | `137A6B28` |
 | `103_ChunkMesh.png` | 2578×1458 | `B041B083` |
 | `104_PCGGraph.png` | 1474×1026 | `49405424` |
-| `105_PCGQueryResults.png` | 2578×1458 | `0A7E2398` |
-| `106_OceanSystem.png` | 2578×1458 | `D1C7D0AA` |
+| `105_PCGQueryResults.png` | 2000×364 | `95AC7B92` |
 
 Known visual caveats: red PCG volume bounds in viewport shots, Chinese editor UI, and an unsaved indicator in some captures.
 
