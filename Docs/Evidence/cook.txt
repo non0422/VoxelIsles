@@ -1,0 +1,6 @@
+﻿Shipping-uat
+LogCook: Display: Package /Game/VoxelIsles/PCG/PCG_Island has a dependency on package /Game/_GENERATED/<user>/SM_Block_Cube_12T which does not exist.
+BUILD SUCCESSFUL
+Development-run
+[2026.12.16-15.16.07:967][  5]LogTemp: Display: C5 hidden-face terrain: chunks=161 quads=50450 triangles=100900
+[2026.12.16-15.16.08:301][ 20]LogTemp: Display: Island runtime HaiDao: 11637 cover records, current=1

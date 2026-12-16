@@ -9,13 +9,14 @@ public class Voxellsles : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 	
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "PCG" });
-		PrivateDependencyModuleNames.AddRange(new string[] { "AssetRegistry", "RHI", "RenderCore", "ProceduralMeshComponent", "MeshDescription", "StaticMeshDescription" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "AssetRegistry", "RHI", "RenderCore", "ProceduralMeshComponent" });
 
 		// Editor-only tooling (console commands, mesh authoring, Blueprint test harness).
 		// Keeping these out of non-Editor targets is required for Game/Shipping builds.
 		if (Target.bBuildEditor)
 		{
-			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "MaterialEditor", "BlueprintGraph", "Kismet", "KismetCompiler", "GraphEditor" });
+			PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "PropertyEditor", "ToolMenus", "LevelEditor" });
+			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd" });
 		}
 
 		// Uncomment if you are using Slate UI

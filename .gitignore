@@ -19,7 +19,7 @@ Plugins/*/Intermediate/
 .idea/
 *.user
 *.userprefs
-.code-workspace
+*.code-workspace
 
 # OS noise
 .DS_Store
@@ -28,7 +28,6 @@ desktop.ini
 
 # Excluded third-party content (kept out of the public repository)
 Content/Mineprep/
-Content/HaiDao/MI_HaiDao_Water.uasset
 Content/_GENERATED/
 Content/VoxelIsles/Core/Meshes/SM_Block_Cube_12T.FBX
 

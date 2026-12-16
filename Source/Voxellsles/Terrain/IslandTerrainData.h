@@ -201,6 +201,7 @@ public:
 	void IncrementReuseCount() { ++ReuseCount; }
 	void ResetCounters() { GenerateC5CallCount = 0; ReuseCount = 0; }
 private:
+	friend struct FIslandPIEBridge;
 	struct FEntry
 	{
 		TWeakObjectPtr<UWorld> World;

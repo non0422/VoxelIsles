@@ -1,6 +1,7 @@
 // Copyright VoxelIsles. All Rights Reserved.
 
 #include "IslandHeightfield.h"
+#include "Async/ParallelFor.h"
 
 #include "Misc/FileHelper.h"
 
@@ -328,7 +329,8 @@ namespace
 		}
 
 		OutNoise.SetNumUninitialized(N * N);
-		for (int32 Y = 0; Y < N; ++Y)
+		// RNG order is serial; independent rows preserve the exact cubic sum order.
+		ParallelFor(N,[&](int32 Y)
 		{
 			const float Cy = ((float)Y + 0.5f) / W + 6.0f;
 			for (int32 X = 0; X < N; ++X)
@@ -336,7 +338,7 @@ namespace
 				const float Cx = ((float)X + 0.5f) / W + 6.0f;
 				OutNoise[Y * N + X] = FMath::Clamp(SampleCubic(Grid.GetData(), GridN, Cx, Cy), -1.0f, 1.0f);
 			}
-		}
+		});
 	}
 
 	// Smoothstep: clip(a,0,1) -> a*a*(3-2a).

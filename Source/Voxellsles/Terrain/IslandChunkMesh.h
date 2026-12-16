@@ -9,6 +9,11 @@ class FIslandHeightfield;
 struct FPCGContext;
 class UMaterialInterface;
 class UProceduralMeshComponent;
+class UIslandManagedChunkList;
+
+bool BuildIslandGeometry(AActor* Owner, UIslandManagedChunkList* Managed, const FIslandHeightfield& Field,
+	const FVector& Origin, int32 BeachHeight, int32 ChunkSize, bool bGenerateCollision, bool bMergeTile,
+	UMaterialInterface* Grass, UMaterialInterface* Sand, float SeaLevelCm);
 
 bool BuildIslandChunks(FPCGContext& Context, const FIslandHeightfield& Field, const FVector& Origin, int32 BeachHeight, int32 ChunkSize, bool bGenerateCollision, const TSoftObjectPtr<UMaterialInterface>& GrassDirtMaterial, const TSoftObjectPtr<UMaterialInterface>& SandMaterial, float SeaLevelCm = 0.0f);
 
@@ -36,4 +41,3 @@ public:
  * the surface for even lower memory at preview time.
  */
 bool BuildPreviewMesh(FPCGContext& Context, const FIslandHeightfield& Field, const FVector& Origin, int32 BeachHeight, float SeaLevelCm, UMaterialInterface* PreviewMaterial, int32 SampleStep = 1);
-

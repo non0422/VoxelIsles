@@ -1,0 +1,8 @@
+mode,scene,frames,seconds,avgFPS,low1,game,render,GPU,draws,primitives,water,depth,file
+editor,island,1817,31.996,56.79,28.69,6.9106,15.3963,10.9491,1001.0798,212167.0793,1.0599,0.1309,Saved\Profiling\CSV\Profile(20261216_225143).csv
+editor,forest,1476,32.011,46.11,22.37,6.7066,18.9016,18.8341,460.7724,40571.9268,0.4758,0.245,Saved\Profiling\CSV\Profile(20261216_225227).csv
+editor,rocks,1568,31.998,49.0,25.74,6.668,17.8295,17.616,554.9668,32231.6684,0.7755,0.2309,Saved\Profiling\CSV\Profile(20261216_225311).csv
+editor,shore,1736,32.024,54.21,27.8,8.6807,16.0992,14.7637,526.8767,8645.6071,1.5076,0.789,Saved\Profiling\CSV\Profile(20261216_225355).csv
+editor,route,1644,31.998,51.38,25.36,7.0511,16.9899,15.046,806.0511,146725.9367,1.0801,0.2468,Saved\Profiling\CSV\Profile(20261216_225439).csv
+Development,start,1473,31.521,46.73,25.94,2.0082,21.3837,18.5238,119.2037,9145.057,-,-,user2Development\Saved\Profiling\CSV\Profile(20261216_225559).csv
+standalone,start,4173,31.498,132.49,98.39,2.5404,7.5382,6.3812,491.2765,64894.5291,0.1647,0.1084,user2standalone\Saved\Profiling\CSV\Profile(20261216_225833).csv

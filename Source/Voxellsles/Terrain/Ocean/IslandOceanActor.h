@@ -9,6 +9,15 @@ class UPCGComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UStaticMeshComponent;
+class UPostProcessComponent;
+
+UENUM(BlueprintType)
+enum class EWOceanSeaState : uint8
+{
+	Calm	UMETA(DisplayName="Calm"),
+	Normal	UMETA(DisplayName="Normal (V9)"),
+	Windy	UMETA(DisplayName="Windy")
+};
 
 USTRUCT(BlueprintType)
 struct VOXELLSLES_API FOceanParameters
@@ -16,47 +25,83 @@ struct VOXELLSLES_API FOceanParameters
 	GENERATED_BODY()
 
 	/** Logical water height above terrain sea level, in cm. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Water Level")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Water Level", meta=(Units="cm"))
 	double WaterLevelOffsetCm = 48;
 	/** Visual displacement from logical water level, in cm. Does not affect queries. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Water Level")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Advanced", meta=(Units="cm"))
 	double RenderOffsetCm = 0;
-	/** Full edge length of the square plane, in cm. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Surface", meta=(ClampMin="1"))
+	/** Full edge length of the square plane when automatic range is disabled. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Advanced", meta=(ClampMin="1", Units="cm", EditCondition="!bAutoRange"))
 	float PlaneExtentCm = 1000000;
+	/** Fit the ocean surface to the current terrain footprint. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|General")
+	bool bAutoRange = true;
+	/** Extra visual margin above the horizon span (four terrain widths, minimum 2 km). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Advanced", meta=(ClampMin="0", ClampMax="300", Units="%", EditCondition="bAutoRange"))
+	float RangeMarginPercent = 35.0f;
 	/** Show the surface when a terrain snapshot is available. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Surface")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|General")
 	bool bVisible = true;
-	/** Base tint of the water material. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Appearance")
+	/** Visual sea condition preset. Does not change logical water level or ecology. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|General")
+	EWOceanSeaState SeaState = EWOceanSeaState::Normal;
+	/** Base tint of deep water. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Surface")
 	FLinearColor WaterColor = FLinearColor(0.018f, 0.17f, 0.29f, 1);
-	/** Strength of the animated waves. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Appearance")
-	float WaveStrength = 0.55f;
+	/** Tint of shallow transparent water near the coast. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Surface")
+	FLinearColor ShallowColor = FLinearColor(0.08f, 0.43f, 0.48f, 1.0f);
+	/** Color of stylized breaking foam at the shoreline. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Caustics & Shoreline")
+	FLinearColor FoamColor = FLinearColor(0.95f, 0.99f, 1.0f, 1);
+	/** Shallow-water clarity (lower is murkier, higher lets more bottom detail through). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Surface", meta=(ClampMin="0.1", ClampMax="2.0"))
+	float WaterClarity = 1.0f;
+	/** Strength of animated wave normals. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Surface", meta=(ClampMin="0.0", ClampMax="3.0"))
+	float WaveStrength = 1.0f;
 	/** Spatial scale of the wave pattern. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Appearance")
-	float WaveSize = 300;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Surface", meta=(ClampMin="50", ClampMax="3000", Units="cm"))
+	float WaveSize = 600;
 	/** Animation speed of the flowing water. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Appearance")
-	float FlowSpeed = 0.1f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Surface", meta=(ClampMin="0.0", ClampMax="3.0"))
+	float FlowSpeed = 0.4f;
+	/** Wind / wave travel direction in degrees around +Z. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Surface", meta=(ClampMin="0", ClampMax="360", Units="deg"))
+	float WindDirection = 0.0f;
 	/** Material depth range in cm; does not affect logical depth. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Appearance")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Advanced", meta=(ClampMin="10", ClampMax="2000"))
 	float MaxDepthCm = 160;
-	/** Brightness of the water caustics. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Appearance")
+	/** Brightness of underwater caustics. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Caustics & Shoreline", meta=(ClampMin="0", ClampMax="10"))
 	float CausticIntensity = 3;
 	/** Spatial scale of the caustic pattern. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Appearance")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Caustics & Shoreline", meta=(ClampMin="5", ClampMax="500"))
 	float CausticSize = 50;
 	/** Material turbidity parameter. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Appearance")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Advanced", meta=(ClampMin="0", ClampMax="2"))
 	float Turbidity = 0.25f;
+	/** Horizontal foam band measured in cm of visible water depth. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Caustics & Shoreline", meta=(ClampMin="0", ClampMax="1200", Units="cm"))
+	float ShoreFoamWidth = 220.0f;
+	/** Surface reflection weight (Single Layer Water opacity input). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Advanced", meta=(ClampMin="0.05", ClampMax="1.0"))
+	float SurfaceOpacity = 0.68f;
 	/** Enable a per-ocean override of the source material's roughness. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Appearance")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Advanced")
 	bool bOverrideRoughness = false;
 	/** Surface roughness when override is enabled. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Appearance", meta=(EditCondition="bOverrideRoughness", ClampMin="0", ClampMax="1"))
-	float Roughness = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Advanced", meta=(EditCondition="bOverrideRoughness", ClampMin="0", ClampMax="1"))
+	float Roughness = 0.10f;
+	/** Enable underwater post process while the camera is inside water volume. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Underwater")
+	bool bEnableUnderwater = true;
+	/** Underwater visibility (lower values tint and darken more strongly). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Underwater", meta=(ClampMin="0.0", ClampMax="1.0", EditCondition="bEnableUnderwater"))
+	float UnderwaterVisibility = 0.75f;
+	/** Color multiply tint used underwater. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean|Underwater", meta=(EditCondition="bEnableUnderwater"))
+	FLinearColor UnderwaterColor = FLinearColor(0.06f, 0.42f, 0.55f, 1.0f);
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FIslandOceanChanged);
@@ -75,8 +120,15 @@ public:
 	/** PCG volume whose last successful terrain publication drives this surface. */
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category="Island Ocean|Terrain")
 	TObjectPtr<APCGVolume> TerrainSource;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Island Ocean|Surface")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Island Ocean|Surface", meta=(ShowOnlyInnerProperties))
 	FOceanParameters Parameters;
+#if WITH_EDITORONLY_DATA
+	// Per-island authoring metadata. Effective values stay on the graph/generators.
+	UPROPERTY()
+	TMap<FString,FString> IslandDisabledValues;
+	UPROPERTY()
+	TSet<FString> IslandExplicitOverrides;
+#endif
 	UPROPERTY(BlueprintAssignable, Category="Island Ocean")
 	FIslandOceanChanged OnOceanChanged;
 	/** Fired when a first terrain snapshot is published for this actor's source. */
@@ -97,6 +149,23 @@ public:
 	void SetTerrainSourceComponent(UPCGComponent* Component);
 	UFUNCTION(BlueprintCallable, Category="Island Ocean")
 	void SetOceanParameters(const FOceanParameters& NewParameters);
+
+	// Live material setters: each updates the existing MID immediately (no Actor/Mesh/MID
+	// recreation, no terrain work) so Blueprint and Details edits are visible right away.
+	UFUNCTION(BlueprintCallable, Category="Island Ocean|Live Material")
+	void SetWaveStrength(float NewWaveStrength);
+	UFUNCTION(BlueprintCallable, Category="Island Ocean|Live Material")
+	void SetWaveSize(float NewWaveSize);
+	UFUNCTION(BlueprintCallable, Category="Island Ocean|Live Material")
+	void SetFlowSpeed(float NewFlowSpeed);
+	UFUNCTION(BlueprintCallable, Category="Island Ocean|Live Material")
+	void SetWaterColor(FLinearColor NewWaterColor);
+	UFUNCTION(BlueprintCallable, Category="Island Ocean|Live Material")
+	void SetRoughness(float NewRoughness);
+	UFUNCTION(BlueprintCallable, Category="Island Ocean|Live Material")
+	void SetMaxDepthCm(float NewMaxDepthCm);
+	UFUNCTION(BlueprintCallable, Category="Island Ocean|Live Material")
+	void SetCausticIntensity(float NewCausticIntensity);
 	UFUNCTION(BlueprintCallable, Category="Island Ocean")
 	bool SyncOceanToTerrain();
 	UFUNCTION(BlueprintPure, Category="Island Ocean|Water")
@@ -132,21 +201,39 @@ public:
 	bool QueryTerrain(FVector Location, double& HeightWorldZ, FVector& Normal, float& Slope, bool& bLand, float& CoastDistanceCells) const;
 protected:
 	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void Tick(float DeltaSeconds) override;
+#if WITH_EDITOR
+#endif
 	virtual void PostRegisterAllComponents() override;
 	virtual void PostUnregisterAllComponents() override;
+#if WITH_EDITOR
+	/** Applies Details-panel edits immediately (no Generate, no Tick). */
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
 private:
 	UPROPERTY()
 	TObjectPtr<UPCGComponent> ExplicitComponent;
 	UPROPERTY(VisibleAnywhere, Category="Island Ocean")
 	TObjectPtr<UStaticMeshComponent> Surface;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island Ocean", meta=(AllowPrivateAccess="true"))
+	UPROPERTY(VisibleAnywhere, Category="Island Ocean|Underwater")
+	TObjectPtr<UPostProcessComponent> UnderwaterPost;
+	UPROPERTY()
 	TObjectPtr<UMaterialInterface> WaterMaterial;
 	UPROPERTY(Transient, DuplicateTransient)
 	TObjectPtr<UMaterialInstanceDynamic> MID;
 	FDelegateHandle TerrainSubscription;
+#if WITH_EDITOR
+	FTSTicker::FDelegateHandle ViewportTicker;
+#endif
 	TWeakObjectPtr<UPCGComponent> SubscribedSource;
 	double LastWaterLevelWorldZ = 0;
 	bool bHasLastWaterLevel = false;
+	bool bLastUnderwater = false;
+	float LastUnderwaterWeight = -1.f;
+	/** Writes Parameters into the existing MID. Never creates a MID. */
+	void ApplyMaterialParameters();
 	void UpdateSubscription();
 	void RemoveSubscription();
+	void UpdateUnderwaterPost();
+	float EffectivePlaneExtentCm() const;
 };
