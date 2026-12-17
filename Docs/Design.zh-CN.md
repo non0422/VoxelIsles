@@ -2,24 +2,7 @@
 
 # 从种子到海岸
 
-```mermaid
-flowchart LR
- T[Slate Toolkit] --> G[PCG Island]
- G --> H[C5 heightfield]
- H --> M[Chunk mesh + Chaos]
- H --> Q[Terrain queries]
- Q --> O[Ocean level]
- Q --> F[Forest]
- O --> F
- F --> R[Rock]
- R --> C[Ground cover]
- F --> I[ISM]
- R --> I
- C --> I
- O --> W[Water MID]
-```
-
-箭头表示数据依赖。PCG 负责编排，原生地形注册表让高度查询与渲染网格分离。仅凭保存的实例数量无法判断空间索引是否有效。
+地形注册表将查询与网格渲染分离。仅凭已保存的实例无法确认空间索引有效。
 
 ## 01  减少几何提交
 
@@ -38,13 +21,25 @@ flowchart LR
 
 [Heightfield](../Source/Voxellsles/Terrain/IslandHeightfield.cpp) · [Mesh](../Source/Voxellsles/Terrain/IslandChunkMesh.cpp) · [Registry](../Source/Voxellsles/Terrain/IslandTerrainData.cpp) · [PCG query](../Source/Voxellsles/Terrain/PCGTerrainQuery.cpp)
 
+[碰撞烹制实测 →](Performance.zh-CN.md)
+
 ## 02  有顺序的生态放置
+
+```mermaid
+flowchart LR
+ A[Candidate] --> B[Terrain sample]
+ B --> C{{Dry support?}}
+ C -->|Yes| D{{Space available?}}
+ D -->|Yes| E[Record + ISM]
+ C -->|No| X[Reject]
+ D -->|No| X
+```
 
 ![PCG · historical graph](Media/pcg.png)
 
 _开发期地形图截图。现行图资产： [Island](../Content/VoxelIsles/PCG/PCG_Island.uasset) · [Forest / Rock / GroundCover](../Content/VoxelIsles/WorldDecoration)_
 
-候选点 → 地形采样 → 干地支撑 → 局部占用 → 实例。共享的 5 米空间哈希缩小近邻搜索范围。中心和四个支撑点复用同一批次的水位，排除局部浸水的落点。
+共享的 5 米空间哈希缩小近邻搜索范围。中心和四个支撑点复用同一批次的水位，排除局部浸水的落点。
 
 1. **[Forest](../Source/Voxellsles/WorldDecoration/PCGWDForestClusterTrees.cpp)** · 先定群落中心与组成，再填充群内树和散生树。树干排斥区与树冠影响分开记录。
 2. **[Rock](../Source/Voxellsles/WorldDecoration/WDRockGeneratorActor.cpp)** · 大石先占位，石群与散石依次读取前序占用。
@@ -52,7 +47,7 @@ _开发期地形图截图。现行图资产： [Island](../Content/VoxelIsles/PC
 
 ## 03  水体：分离深度与运动
 
-![Single Layer Water](Media/water.png)
+[Single Layer Water](Media/water.png)
 
 ```mermaid
 flowchart LR

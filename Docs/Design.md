@@ -2,24 +2,7 @@
 
 # From a seed to a shoreline
 
-```mermaid
-flowchart LR
- T[Slate Toolkit] --> G[PCG Island]
- G --> H[C5 heightfield]
- H --> M[Chunk mesh + Chaos]
- H --> Q[Terrain queries]
- Q --> O[Ocean level]
- Q --> F[Forest]
- O --> F
- F --> R[Rock]
- R --> C[Ground cover]
- F --> I[ISM]
- R --> I
- C --> I
- O --> W[Water MID]
-```
-
-Arrows show data dependencies. PCG orchestrates work; the native terrain registry makes heights available even when the rendering mesh is being rebuilt. A saved instance count alone cannot establish that the spatial index is current.
+The terrain registry separates queries from mesh rendering. Saved instances alone do not prove that the spatial index is current.
 
 ## 01  Build less geometry
 
@@ -38,13 +21,25 @@ Illustration: merge equal-height, equal-material tops only when UVs can repeat. 
 
 [Heightfield](../Source/Voxellsles/Terrain/IslandHeightfield.cpp) · [Mesh](../Source/Voxellsles/Terrain/IslandChunkMesh.cpp) · [Registry](../Source/Voxellsles/Terrain/IslandTerrainData.cpp) · [PCG query](../Source/Voxellsles/Terrain/PCGTerrainQuery.cpp)
 
+[Collision trace comparison →](Performance.md)
+
 ## 02  Placement is ordered
+
+```mermaid
+flowchart LR
+ A[Candidate] --> B[Terrain sample]
+ B --> C{{Dry support?}}
+ C -->|Yes| D{{Space available?}}
+ D -->|Yes| E[Record + ISM]
+ C -->|No| X[Reject]
+ D -->|No| X
+```
 
 ![PCG · historical graph](Media/pcg.png)
 
 _Archived terrain graph during development. Current graphs: [Island](../Content/VoxelIsles/PCG/PCG_Island.uasset) · [Forest / Rock / GroundCover](../Content/VoxelIsles/WorldDecoration)_
 
-Candidate → terrain sample → dry support → local occupancy → instance. The shared 5 m spatial hash narrows neighbour searches. Testing the centre and four support points against one resolved water level rejects partially submerged footprints.
+The shared 5 m spatial hash narrows neighbour searches. Testing the centre and four support points against one resolved water level rejects partially submerged footprints.
 
 1. **[Forest](../Source/Voxellsles/WorldDecoration/PCGWDForestClusterTrees.cpp)** · Select cluster centres and compositions, fill clusters, then scatter individual trees. Separate trunk exclusion from canopy influence.
 2. **[Rock](../Source/Voxellsles/WorldDecoration/WDRockGeneratorActor.cpp)** · Large anchors reserve space before clusters and scattered stones. Later stages consume the prior occupancy.
@@ -52,7 +47,7 @@ Candidate → terrain sample → dry support → local occupancy → instance. T
 
 ## 03  Water: separate depth from motion
 
-![Single Layer Water](Media/water.png)
+[Single Layer Water](Media/water.png)
 
 ```mermaid
 flowchart LR
